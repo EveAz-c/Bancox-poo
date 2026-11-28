@@ -4,17 +4,18 @@ import java.time.LocalDate;
 import modelo.personas.Cliente;
 
 public class CuentaInversion extends Cuenta {
-    private int plazo_dias;
-    private double tasa_anual;
-    private LocalDate fecha_vencimiento;
+    private int plazoDias;
+    private double tasaAnual;
+    private LocalDate fechaVencimiento;
 
     public CuentaInversion() {
     }
 
     public CuentaInversion(String numeroCuenta, Cliente titular, double saldoInicial, int plazoDias, double tasaAnual) {
         super(numeroCuenta, titular, saldoInicial);
-        this.plazo_dias = plazoDias;
-        this.tasa_anual = tasaAnual;
+        this.plazoDias = plazoDias;
+        this.tasaAnual = tasaAnual;
+        this.fechaVencimiento = fechaApertura.plusDays(plazoDias);
     }
 
     @Override
@@ -25,13 +26,11 @@ public class CuentaInversion extends Cuenta {
 
     @Override
     protected boolean puedeRetirar(double monto) {
-        // TODO: implementar
-        return false;
+        return haVencido() && monto <= saldo;
     }
 
     public boolean haVencido() {
-        // TODO: implementar
-        return false;
+        return LocalDate.now().isAfter(fechaVencimiento) || LocalDate.now().isEqual(fechaVencimiento);
     }
 
 }

@@ -3,16 +3,16 @@ package modelo.cuentas;
 import modelo.personas.Cliente;
 
 public class CuentaAhorro extends Cuenta {
-    private double tasa_interes;
-    private int retiros_mensuales;
-    private static final int limite_retiros = 5;
+    private double tasaInteres;
+    private int retirosMensuales;
+    private static final int LIMITE_RETIROS = 5;
 
     public CuentaAhorro() {
     }
 
     public CuentaAhorro(String numeroCuenta, Cliente titular, double saldoInicial, double tasaInteres) {
         super(numeroCuenta, titular, saldoInicial);
-        this.tasa_interes = tasaInteres;
+        this.tasaInteres = tasaInteres;
     }
 
     @Override
@@ -21,15 +21,21 @@ public class CuentaAhorro extends Cuenta {
         return 0;
     }
 
+    // POLIMORFISMO:
     @Override
     protected boolean puedeRetirar(double monto) {
-        // TODO: implementar
-        return false;
+        return monto <= saldo && retirosMensuales < LIMITE_RETIROS;
     }
 
     @Override
     public String toString() {
-        return "CuentaAhorro{" + "tasa_interes=" + tasa_interes + ", retiros_mensuales=" + retiros_mensuales + "}";
+        return "CuentaAhorro{" + "tasaInteres=" + tasaInteres + ", retirosMensuales=" + retirosMensuales + "}";
     }
 
+    @Override
+    public boolean retirar(double monto) {
+       if (!super.retirar(monto)) return false;
+       retirosMensuales++;
+       return true;
+    }
 }

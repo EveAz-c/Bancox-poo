@@ -9,21 +9,29 @@ public class Transferencia extends Transaccion implements Comisionable {
 
     public Transferencia(double monto, Cuenta cuentaOrigen, Cuenta cuentaDestino, Canal canal) {
         super(monto, cuentaOrigen);
-        this.cuenta_destino = cuentaDestino;
+        this.cuentaDestino = cuentaDestino;
         this.canal = canal;
     }
 
     @Override
     public void ejecutar() {
-        if (cuenta_destino == null || !cuenta_destino.puedeRecibir(monto)) {
+        if (estado != EstadoTransaccion.PENDIENTE) return;
+
+        if (cuentaDestino == null || !cuentaDestino.puedeRecibir(monto)) {
             estado = EstadoTransaccion.RECHAZADA;
-        } else if (cuenta_origen.retirar(monto + calcularComision())) {
-            cuenta_destino.depositar(monto);
-            estado = EstadoTransaccion.APLICADA;
-        } else {
-            estado = EstadoTransaccion.RECHAZADA;
-        }
-        fecha_hora= LocalDateTime.now();
+        }  else if (cuentaOrigen.retirar(monto + calcularComision())) {
+           if (cuentaDestino.depositar(monto)) {
+               estado = EstadoTransaccion.APLICADA;
+               comprobante = new Comprobante(this);
+           } else {
+               cuentaOrigen.depositar(monto + calcularComision());  // reversión
+               estado = EstadoTransaccion.RECHAZADA;
+           }
+       } else {
+           estado = EstadoTransaccion.RECHAZADA;
+       }
+        fechaHora= LocalDateTime.now();
+
     }
 
     @Override

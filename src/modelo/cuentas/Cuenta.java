@@ -4,11 +4,11 @@ import java.time.LocalDate;
 import modelo.personas.Cliente;
 
 public abstract class Cuenta {
-    protected String numero_cuenta;
+    protected String numeroCuenta;
     protected double saldo;
-    protected LocalDate fecha_apertura;
+    protected LocalDate fechaApertura;
     protected EstadoCuenta estado;
-    private static int total_cuentas = 0;
+    private static int totalCuentas = 0;
     protected Cliente titular;
     protected HistorialMovimientos historial;
 
@@ -16,13 +16,21 @@ public abstract class Cuenta {
     }
 
     public Cuenta(String numeroCuenta, Cliente titular, double saldoInicial) {
-        this.numero_cuenta = numeroCuenta;
+        this.numeroCuenta = numeroCuenta;
         this.titular = titular;
         this.saldo = saldoInicial;
+        this.estado = EstadoCuenta.ACTIVA;
+        this.fechaApertura = LocalDate.now();
+        this.historial = new HistorialMovimientos(numeroCuenta);
+        totalCuentas++;
+    }
+
+    public EstadoCuenta getEstado() {
+        return estado;
     }
 
     public boolean depositar(double monto) {
-        if (estado==EstadoCuenta.ACTIVA || monto>0){
+        if (estado==EstadoCuenta.ACTIVA && monto>0){
             saldo+=monto;
             return true;
         }
@@ -30,6 +38,9 @@ public abstract class Cuenta {
     }
 
     public boolean retirar(double monto) {
+        if (estado != EstadoCuenta.ACTIVA || monto <= 0){
+            return false;
+        }
         if(!puedeRetirar(monto)){
             return false;
         }
@@ -54,12 +65,11 @@ public abstract class Cuenta {
 
     public abstract double calcularInteres();
 
-
     protected abstract boolean puedeRetirar(double monto);
 
     @Override
     public String toString() {
-        return "Cuenta{" + "numero_cuenta=" + numero_cuenta + ", saldo=" + saldo + ", fecha_apertura=" + fecha_apertura + ", estado=" + estado + "}";
+        return "Cuenta{" + "numeroCuenta=" + numeroCuenta + ", saldo=" + saldo + ", fechaApertura=" + fechaApertura + ", estado=" + estado + "}";
     }
 
 }

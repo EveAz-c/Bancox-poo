@@ -17,13 +17,16 @@ public class Deposito extends Transaccion implements Comisionable {
 
     @Override
     public void ejecutar() {
+        if (estado != EstadoTransaccion.PENDIENTE) return;
+
         double total = monto-calcularComision();
-        if(cuenta_origen.depositar(total)) {
+        if(cuentaOrigen.depositar(total)) {
             estado = EstadoTransaccion.APLICADA;
+            comprobante = new Comprobante(this);
         } else {
             estado = EstadoTransaccion.RECHAZADA;
         }
-        fecha_hora = LocalDateTime.now();
+        fechaHora = LocalDateTime.now();
     }
 
     @Override
