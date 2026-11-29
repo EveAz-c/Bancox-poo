@@ -14,22 +14,31 @@ public class HistorialMovimientos {
     }
 
     public void registrar(Transaccion t) {
-        // TODO: implementar
+        movimientos.add(t);
     }
 
     public List<Transaccion> consultarPorFecha(LocalDate fecha) {
-        // TODO: implementar
-        return new ArrayList<>();
+        List<Transaccion> transaccionesPorFecha = new ArrayList<>();
+        for(Transaccion t: movimientos) {
+            if (t.getFechaHora().toLocalDate().isEqual(fecha)) {
+                transaccionesPorFecha.add(t);
+            }
+        }
+        return transaccionesPorFecha;
     }
 
     public List<Transaccion> consultarPorFecha(LocalDate desde, LocalDate hasta) {
-        // TODO: implementar
-        return new ArrayList<>();
+        List<Transaccion> transaccionesPorFecha = new ArrayList<>();
+        for(Transaccion t: movimientos) {
+            if(t.getFechaHora().toLocalDate().isBefore(hasta) && t.getFechaHora().toLocalDate().isAfter(desde) || (t.getFechaHora().toLocalDate().isEqual(desde) || t.getFechaHora().toLocalDate().isEqual(hasta))){
+                transaccionesPorFecha.add(t);
+            }
+        }
+        return transaccionesPorFecha;
     }
 
     public List<Transaccion> obtenerMovimientos() {
-        // TODO: implementar
-        return new ArrayList<>();
+        return new ArrayList<>(movimientos);
     }
 
 }
