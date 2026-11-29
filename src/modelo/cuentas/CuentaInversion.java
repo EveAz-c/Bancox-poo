@@ -20,8 +20,7 @@ public class CuentaInversion extends Cuenta {
 
     @Override
     public double calcularInteres() {
-        // TODO: implementar
-        return 0;
+        return saldo * tasaAnual * plazoDias / 365.0;
     }
 
     @Override

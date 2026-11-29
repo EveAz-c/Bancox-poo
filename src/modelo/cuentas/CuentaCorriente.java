@@ -16,7 +16,6 @@ public class CuentaCorriente extends Cuenta {
 
     @Override
     public double calcularInteres() {
-        // TODO: implementar
         return 0;
     }
 
