@@ -4,7 +4,7 @@ import modelo.personas.Cliente;
 
 public class CuentaCorriente extends Cuenta {
     private double limiteSobregiro;
-    private double comisionManejo;
+    private static final double COMISION_MANEJO = 100;
 
     public CuentaCorriente() {
     }
@@ -27,8 +27,8 @@ public class CuentaCorriente extends Cuenta {
     }
 
     public double cobrarComisionManejo() {
-        // TODO: implementar
-        return 0;
+        if(!retirar(COMISION_MANEJO)) return 0;
+        return COMISION_MANEJO;
     }
 
 }
