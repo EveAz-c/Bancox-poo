@@ -1,26 +1,27 @@
 # Analisis del Problema y sus posibles objetos
 
-Voy a revisar cómo definen un banco la ley y los reguladores en México, y qué productos y operaciones maneja. Con eso armo el mapa del dominio y lo comparo con tu lista y tus requisitos.
+Definición de banco y mapa de clases candidatas del dominio, comparado con los requisitos.
 
 ## ¿Qué es un Banco?
 
-se dedica principalmente a captar recursos del público a través de productos, tales como cuentas de cheques, cuentas de ahorro, depósitos a plazo fijo, y con ese dinero da créditos.
+Un banco se dedica principalmente a captar recursos del público a través de productos, tales como cuentas de cheques, cuentas de ahorro, depósitos a plazo fijo, y con ese dinero da créditos.
 
 ## Clases candidatas
 
-Aquí va la lista completa. Marqué cuáles ya están en tus requisitos ("actual") y cuáles serían nuevas ("nueva"), para que decidas el alcance.
+Las clases marcadas como "actual" ya existen en el código; las marcadas como "nueva" son propuestas y todavía no están implementadas.
 
 ### Personas y roles
 
 | Clase | Tipo | Hereda de | Responsabilidad | Origen |
 |---|---|---|---|---|
-| `Persona` | abstracta | — | Datos comunes: nombre, teléfono, correo, dirección, CURP, fecha de nacimiento | actual |
-| `Cliente` | concreta | `Persona` | Titular de cuentas y productos | actual |
-| `Empleado` | abstracta | `Persona` | Número de empleado, sueldo, sucursal asignada | actual |
-| `Cajero` | concreta | `Empleado` | Opera efectivo; tiene turno | actual |
+| `Persona` | abstracta | — | Datos comunes: nombre, apellido, teléfono y correo | actual |
+| `Cliente` | concreta | `Persona` | Titular de cuentas; dirección, CURP y fecha de nacimiento | actual |
+| `Empleado` | abstracta | `Persona` | Número de empleado y fecha de ingreso | actual |
+| `Cajero` | concreta | `Empleado` | Tiene turno | actual |
+| `EjecutivoBancario` | concreta | `Empleado` | Área y límite de autorización; autoriza aperturas | actual |
 | `Beneficiario` | concreta | — | Persona designada en una cuenta, con su porcentaje | nueva |
 
-> Justificación de que Persona sea una superClase: dado que las clases hijas como Cliente o Empleado cumple con "Es un" se puede intuir que Persona es padre de ambas, además de que ambas si estuvieran separadas compartirian datos de información personal como la CURP, nombre, contacto, fecha nacimiento. Además no es una clase normal debido a que no existe una Persona que solamente sea Persona, cumple una función.
+> Justificación de que Persona sea una superClase: dado que las clases hijas como Cliente o Empleado cumple con "Es un" se puede intuir que Persona es padre de ambas, además de que ambas si estuvieran separadas compartirían datos de información personal como el nombre, apellido y contacto. Además no es una clase normal debido a que no existe una Persona que solamente sea Persona, cumple una función.
 
 ### Organización
 
@@ -41,21 +42,17 @@ Aquí va la lista completa. Marqué cuáles ya están en tus requisitos ("actual
 | `HistorialMovimientos` | concreta | — | Movimientos de la cuenta, con consultas por fecha (sobrecarga) | actual |
 | `CuentaExterna` | objeto de valor | — (no hereda de `Cuenta`) | Destino interbancario: CLABE, titular y banco externo | nueva |
 
-> Justificación de Cuenta: Cumple con "Es un" de parte de las clases hijas y sirve para diversificar y sustituir la funcionalidad (Polimorfismo) en clases hijas
-
 ### Transacciones
 
 | Clase | Tipo | Hereda de | Responsabilidad | Origen |
 |---|---|---|---|---|
 | `Transaccion` | abstracta | — | Monto, fecha, estado; `ejecutar()` abstracto | actual |
-| `Deposito` | concreta | `Transaccion` | Abono indicando el medio | actual |
+| `Deposito` | concreta | `Transaccion` | Abono indicando el canal | actual |
 | `Retiro` | concreta | `Transaccion` | Cargo con la regla de la cuenta | actual |
 | `Transferencia` | concreta | `Transaccion` | Entre dos cuentas del mismo banco | actual |
 | `TransferenciaInterbancaria` | concreta | `Transaccion` | Hacia una cuenta externa, con clave de rastreo | nueva |
 | `PagoPrestamo` | concreta | `Transaccion` | Abono a un préstamo | nueva |
 | `Comprobante` | concreta | — | Folio con contador `static`, fecha, monto | actual |
-
-> Justificación de Transaccion: dado a que "Es un" se cumple en Retiro, Depositov, Transferencia, etc. Además de que tiene lógica de padre, las clases hijas requieren de estado y viven una sola vez por lo que el molde sería necesario. 
 
 ### Crédito
 
@@ -70,8 +67,6 @@ Aquí va la lista completa. Marqué cuáles ya están en tus requisitos ("actual
 | `TablaAmortizacion` | concreta | — | Calendario de pagos; composición del préstamo | nueva |
 | `Amortizacion` | concreta | — | Cada renglón: periodo, capital, interés, saldo | nueva |
 | `Garantia` | concreta | — | Bien que respalda el préstamo | nueva |
-
-> Justificación Prestámo: "Es un", tiene lógica de padre para las 4 clases que heredan, y permite pasar datos comunes entre ellas, además los métodos como plazoMaximo() ayuda a determinarlo. 
 
 ### Tarjetas
 
@@ -91,7 +86,7 @@ Aquí va la lista completa. Marqué cuáles ya están en tus requisitos ("actual
 | `GeneraInteres` | cuentas de ahorro e inversión, préstamos | Separar el interés de la jerarquía de cuentas, para que la cuenta corriente no lo implemente | nueva |
 | `SistemaPagos` | `SpeiSimulado` | Enviar transferencias interbancarias sin acoplarse al sistema real | nueva |
 
-### Objetos de valor
+### Objetos de valor (propuestos)
 
 | Clase | Responsabilidad |
 |---|---|
@@ -101,4 +96,4 @@ Aquí va la lista completa. Marqué cuáles ya están en tus requisitos ("actual
 
 ### Enums
 
-`EstadoCuenta` (actual), `EstadoTransaccion`, `EstadoPrestamo`, `EstadoSolicitud`, `MedioDeposito`, `Turno`, `TipoPrestamo`
+Actuales: `EstadoCuenta`, `EstadoTransaccion` y `Canal`. Propuestos: `EstadoPrestamo`, `EstadoSolicitud`, `Turno` y `TipoPrestamo`.

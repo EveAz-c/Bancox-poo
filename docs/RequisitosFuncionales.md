@@ -7,22 +7,24 @@
 
 ## Resumen
 
-| ID | Requisito | Operación | Concepto de POO |
-|---|---|---|---|
-| RF-01 | Alta de clientes | Create | Herencia (`Persona`) |
-| RF-02 | Consulta de clientes | Read | Colecciones, sobrecarga |
-| RF-03 | Actualización de datos del cliente | Update | Encapsulamiento |
-| RF-04 | Baja de clientes | Delete | Agregación |
-| RF-05 | Apertura de cuentas | Create | Herencia y clase abstracta (`Cuenta`) |
-| RF-06 | Consulta, estado y cierre de cuentas | Read / Update / Delete | Composición (`HistorialMovimientos`) |
-| RF-07 | Registro de depósitos | Create | Herencia (`Transaccion`) |
-| RF-08 | Registro de retiros | Create | Polimorfismo (`puedeRetirar()`) |
-| RF-09 | Transferencias entre cuentas | Create | Asociación |
-| RF-10 | Cálculo de comisiones | Read | Interfaz (`Comisionable`) |
-| RF-11 | Gestión de sucursales y empleados | Create / Update / Delete | Composición y agregación |
-| RF-12 | Cálculo de intereses | Read | Polimorfismo (`calcularInteres()`) |
-| RF-13 | Consulta de historial de movimientos | Read | Sobrecarga |
-| RF-14 | Generación de comprobantes | Create | Miembros `static` |
+La columna **Estado** compara cada requisito con el código actual de `develop`.
+
+| ID | Requisito | Operación | Concepto de POO | Estado |
+|---|---|---|---|---|
+| RF-01 | Alta de clientes | Create | Herencia (`Persona`) | Completo |
+| RF-02 | Consulta de clientes | Read | Colecciones, sobrecarga | Parcial: falta listar clientes |
+| RF-03 | Actualización de datos del cliente | Update | Encapsulamiento | Parcial: los setters no validan |
+| RF-04 | Baja de clientes | Delete | Agregación | Parcial: permite la baja con una cuenta bloqueada que tiene saldo |
+| RF-05 | Apertura de cuentas | Create | Herencia y clase abstracta (`Cuenta`) | Completo |
+| RF-06 | Consulta, estado y cierre de cuentas | Read / Update / Delete | Composición (`HistorialMovimientos`) | Parcial: no elimina cuentas y permite reactivar las cerradas |
+| RF-07 | Registro de depósitos | Create | Herencia (`Transaccion`) | Completo |
+| RF-08 | Registro de retiros | Create | Polimorfismo (`puedeRetirar()`) | Parcial: el límite de retiros no se reinicia cada mes |
+| RF-09 | Transferencias entre cuentas | Create | Asociación | Parcial: permite la misma cuenta como origen y destino |
+| RF-10 | Cálculo de comisiones | Read | Interfaz (`Comisionable`) | Completo |
+| RF-11 | Gestión de sucursales y empleados | Create / Update / Delete | Composición y agregación | Parcial: el menú maneja una sola sucursal |
+| RF-12 | Cálculo de intereses | Read | Polimorfismo (`calcularInteres()`) | Parcial: no hay cierre mensual |
+| RF-13 | Consulta de historial de movimientos | Read | Sobrecarga | Parcial: `Banco.buscarCuenta(String)` e `historialPorCliente()` sin implementar |
+| RF-14 | Generación de comprobantes | Create | Miembros `static` | Parcial: el comprobante no muestra datos de la cuenta |
 
 ---
 
@@ -80,7 +82,7 @@ El sistema debe permitir consultar el saldo y los datos de una cuenta, cambiar s
 
 ### RF-07: Registro de depósitos
 
-El sistema debe permitir depositar dinero en una cuenta activa, indicando el monto y el medio (efectivo, cheque, etc.).
+El sistema debe permitir depositar dinero en una cuenta activa, indicando el monto y el canal (cajero propio o cajero externo).
 
 - **Validaciones:** el monto debe ser mayor a cero.
 - **Clases involucradas:** `Transaccion` (abstracta), `Deposito`, `Cuenta`.
@@ -113,8 +115,9 @@ El sistema debe permitir transferir dinero entre dos cuentas distintas.
 El sistema debe calcular la comisión de cada operación según su tipo.
 
 - **Reglas:** la comisión nunca puede ser negativa.
-- **Clases involucradas:** `Comisionable` (interfaz), `Deposito`, `Retiro`, `Transferencia`.
-- **Justificación de POO:** las tres clases implementan `calcularComision()` de forma distinta. Una `List<Comisionable>` calcula el total sin usar `instanceof`.
+- **Porcentaje por canal:** cajero propio 0 %, cajero externo 5 % y transferencia 1 % del monto. En el depósito se descuenta del monto; en retiros y transferencias se cobra aparte.
+- **Clases involucradas:** `Comisionable` (interfaz), `Canal`, `Deposito`, `Retiro`, `Transferencia`.
+- **Justificación de POO:** las tres clases implementan `calcularComision()` según su canal. Una `List<Comisionable>` calcula el total sin usar `instanceof`.
 
 ### RF-11: Gestión de sucursales y empleados
 
@@ -132,9 +135,9 @@ El sistema debe permitir crear sucursales, registrar empleados (cajeros y ejecut
 El sistema debe calcular el interés generado por todas las cuentas en un cierre mensual.
 
 - **Reglas por tipo:**
-  - Ahorro: interés según su tasa y saldo.
-  - Corriente: sin interés, solo cobra la comisión de manejo.
-  - Inversión: interés según tasa anual y plazo.
+  - Ahorro: saldo × tasa / 12.
+  - Corriente: sin interés, solo cobra la comisión de manejo ($100).
+  - Inversión: saldo × tasa anual × plazo en días / 365.
 - **Clases involucradas:** `Cuenta`, `CuentaAhorro`, `CuentaCorriente`, `CuentaInversion`.
 - **Justificación de POO:** una `List<Cuenta>` mezcla los tres tipos y llama a `calcularInteres()`. Cada objeto responde según su clase (polimorfismo).
 
