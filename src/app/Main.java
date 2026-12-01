@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 import modelo.banco.Banco;
@@ -14,22 +13,22 @@ import modelo.cuentas.CuentaAhorro;
 import modelo.cuentas.CuentaCorriente;
 import modelo.cuentas.CuentaInversion;
 import modelo.cuentas.EstadoCuenta;
+import modelo.cuentas.HistorialMovimientos;
 import modelo.personas.Cajero;
 import modelo.personas.Cliente;
 import modelo.personas.EjecutivoBancario;
 import modelo.personas.Empleado;
+import modelo.transacciones.Canal;
 import modelo.transacciones.Comisionable;
-import modelo.transacciones.Comprobante;
 import modelo.transacciones.Deposito;
+import modelo.transacciones.EstadoTransaccion;
 import modelo.transacciones.Retiro;
 import modelo.transacciones.Transaccion;
 import modelo.transacciones.Transferencia;
 
 /**
  * Punto de entrada de Bancox. Menu de consola que se repite hasta elegir salir.
- *
- * <p>Esta clase solo pide datos y muestra resultados: toda la logica y las
- * reglas de negocio viven en las clases del modelo.</p>
+ * Solo pide datos y muestra resultados: las reglas de negocio viven en el modelo.
  */
 public class Main {
 
@@ -37,7 +36,7 @@ public class Main {
 
     private static Banco banco;
     private static Sucursal sucursal;
-    private static final List<Comisionable> operacionesAplicadas = new ArrayList<>();
+    private static List<Comisionable> operacionesAplicadas = new ArrayList<>();
 
     private static int consecutivoCuenta = 0;
     private static int consecutivoEmpleado = 0;
@@ -45,24 +44,19 @@ public class Main {
     public static void main(String[] args) {
         banco = new Banco("Bancox", "BXO010101AB1");
         sucursal = banco.crearSucursal("S-001", "Matriz", "Av. Principal 100");
-        if (sucursal == null) {
-            System.out.println("Aviso: Banco.crearSucursal() todavia no devuelve la sucursal.");
-        }
 
-        try {
-            int opcion;
-            do {
-                mostrarMenu();
-                opcion = leerOpcion();
-                final int elegida = opcion;
-                intentar(() -> ejecutarOpcion(elegida));
-            } while (opcion != 0);
-        } catch (NoSuchElementException e) {
-            System.out.println("\nSe termino la entrada de datos.");
+        int opcion = -1;
+        while (opcion != 0) {
+            mostrarMenu();
+            try {
+                opcion = leerEntero("Opcion");
+                ejecutarOpcion(opcion);
+            } catch (IllegalArgumentException | IllegalStateException | DateTimeParseException e) {
+                System.out.println("Rechazado: " + e.getMessage());
+            }
         }
         System.out.println("Hasta luego.");
     }
-
 
     private static void mostrarMenu() {
         System.out.println();
@@ -76,21 +70,14 @@ public class Main {
         System.out.println(" 7. Retirar");
         System.out.println(" 8. Transferir entre cuentas");
         System.out.println(" 9. Registrar empleado y asignarlo a la sucursal");
-        System.out.println("10. Calcular intereses de las cuentas de un cliente");
-        System.out.println("11. Consultar historial de movimientos de un cliente");
-        System.out.println("12. Total de comisiones de la sesion");
-        System.out.println("13. Ejecutar escenario de demostracion");
+        System.out.println("10. Quitar empleado de la sucursal");
+        System.out.println("11. Calcular intereses de las cuentas de un cliente");
+        System.out.println("12. Consultar historial de movimientos de un cliente");
+        System.out.println("13. Total de comisiones de la sesion");
+        System.out.println("14. Ejecutar escenario de demostracion");
+        System.out.println("15. Consultar historial de una cuenta (todo, por dia o por rango)");
+        System.out.println("16. Cobrar comision de manejo (cuenta corriente)");
         System.out.println(" 0. Salir");
-    }
-
-    private static int leerOpcion() {
-        System.out.print("Opcion: ");
-        String linea = ENTRADA.nextLine().trim();
-        try {
-            return Integer.parseInt(linea);
-        } catch (NumberFormatException e) {
-            return -1;
-        }
     }
 
     private static void ejecutarOpcion(int opcion) {
@@ -104,24 +91,29 @@ public class Main {
             case 7 -> retirar();
             case 8 -> transferir();
             case 9 -> registrarEmpleado();
-            case 10 -> {
+            case 10 -> quitarEmpleado();
+            case 11 -> {
                 Cliente cliente = pedirCliente();
                 if (cliente != null) {
                     mostrarIntereses(cliente);
                 }
             }
-            case 11 -> {
+            case 12 -> {
                 Cliente cliente = pedirCliente();
                 if (cliente != null) {
                     mostrarHistorial(cliente);
                 }
             }
-            case 12 -> mostrarTotalComisiones();
-            case 13 -> ejecutarDemostracion();
+            case 13 -> mostrarTotalComisiones();
+            case 14 -> ejecutarDemostracion();
+            case 15 -> consultarHistorialCuenta();
+            case 16 -> cobrarComisionManejo();
             case 0 -> { }
             default -> System.out.println("Esa opcion no esta en el menu.");
         }
     }
+
+    // ---------- Clientes ----------
 
     private static void registrarCliente() {
         String nombre = leerTexto("Nombre");
@@ -133,13 +125,8 @@ public class Main {
         LocalDate nacimiento = leerFecha("Fecha de nacimiento (AAAA-MM-DD)");
 
         Cliente cliente = new Cliente(nombre, apellido, telefono, correo, direccion, curp, nacimiento);
-        if (!cliente.esMayorDeEdad()) {
-            System.out.println("No se registro: el cliente debe ser mayor de 18 anios.");
-            return;
-        }
         banco.registrarCliente(cliente);
-        System.out.println("Cliente registrado: " + cliente.getNombreCompleto()
-                + " (" + cliente.obtenerRol() + ")");
+        System.out.println("Cliente registrado: " + cliente.getNombreCompleto());
     }
 
     private static void consultarYActualizarCliente() {
@@ -147,29 +134,33 @@ public class Main {
         if (cliente == null) {
             return;
         }
-        System.out.println(cliente);
+        System.out.println(cliente.getNombreCompleto() + " - " + cliente);
         System.out.println("1. Cambiar telefono  2. Cambiar correo  3. Cambiar direccion  0. Volver");
         switch (leerEntero("Opcion")) {
             case 1 -> cliente.setTelefono(leerTexto("Nuevo telefono"));
             case 2 -> cliente.setCorreo(leerTexto("Nuevo correo"));
             case 3 -> cliente.setDireccion(leerTexto("Nueva direccion"));
-            default -> { return; }
+            default -> {
+                return;
+            }
         }
         System.out.println("Datos actualizados.");
     }
 
     private static void darDeBajaCliente() {
         String curp = leerTexto("CURP del cliente").toUpperCase();
-        if (!confirmar("Confirmar la baja")) {
+        if (!leerTexto("Confirmar la baja (S/N)").equalsIgnoreCase("S")) {
             System.out.println("Operacion cancelada.");
             return;
         }
-        // Al salir de la lista del banco, el Cliente se queda sin referencias y el
-        // recolector de basura de Java libera su memoria. La baja solo la permite
-        // Banco si el cliente no tiene cuentas activas con saldo.
-        boolean eliminado = banco.eliminarCliente(curp);
-        System.out.println(eliminado ? "Cliente dado de baja." : "No se dio de baja al cliente.");
+        if (banco.eliminarCliente(curp)) {
+            System.out.println("Cliente dado de baja.");
+        } else {
+            System.out.println("No existe un cliente con esa CURP.");
+        }
     }
+
+    // ---------- Cuentas ----------
 
     private static void abrirCuenta() {
         Cliente titular = pedirCliente();
@@ -183,62 +174,76 @@ public class Main {
             return;
         }
         double saldoInicial = leerDecimal("Saldo inicial");
-        String numero = String.format("BX-%05d", ++consecutivoCuenta);
+        String numero = siguienteNumeroCuenta();
 
-        // Cuenta es la clase padre: cada rama crea una hija distinta (polimorfismo).
-        Cuenta cuenta = switch (tipo) {
-            case 1 -> new CuentaAhorro(numero, titular, saldoInicial,
-                    leerDecimal("Tasa de interes anual (ejemplo 0.04)"));
-            case 2 -> new CuentaCorriente(numero, titular, saldoInicial,
-                    leerDecimal("Limite de sobregiro"));
-            default -> new CuentaInversion(numero, titular, saldoInicial,
-                    leerEntero("Plazo en dias"), leerDecimal("Tasa anual (ejemplo 0.08)"));
-        };
-
+        Cuenta cuenta;
+        if (tipo == 1) {
+            double tasa = leerDecimal("Tasa de interes anual (ejemplo 0.04)");
+            cuenta = new CuentaAhorro(numero, titular, saldoInicial, tasa);
+        } else if (tipo == 2) {
+            double sobregiro = leerDecimal("Limite de sobregiro");
+            cuenta = new CuentaCorriente(numero, titular, saldoInicial, sobregiro);
+        } else {
+            int plazo = leerEntero("Plazo en dias");
+            double tasa = leerDecimal("Tasa anual (ejemplo 0.08)");
+            cuenta = new CuentaInversion(numero, titular, saldoInicial, plazo, tasa);
+        }
+        titular.agregarCuenta(cuenta);
         System.out.println("Cuenta creada: " + numero);
         System.out.println(cuenta);
-        if (banco.buscarCuenta(numero) == null) {
-            System.out.println("Aviso: Banco no encuentra la cuenta recien creada. "
-                    + "Falta vincularla a su titular (por ejemplo Cliente.agregarCuenta).");
-        }
     }
 
     private static void consultarCuenta() {
-        Cuenta cuenta = pedirCuenta("Numero de cuenta");
+        Cuenta cuenta = pedirCuenta("Cuenta");
         if (cuenta == null) {
             return;
         }
         System.out.println(cuenta);
-        System.out.println("Saldo: " + dinero(cuenta.consultarSaldo()));
+        System.out.println("Numero: " + cuenta.getNumeroCuenta());
+        System.out.println("Titular: " + cuenta.getTitular().getNombreCompleto());
+        System.out.println("Saldo: $" + cuenta.consultarSaldo());
         System.out.println("Cambiar estado: 1. ACTIVA  2. BLOQUEADA  3. CERRADA  0. Ninguno");
         switch (leerEntero("Opcion")) {
             case 1 -> cuenta.cambiarEstado(EstadoCuenta.ACTIVA);
             case 2 -> cuenta.cambiarEstado(EstadoCuenta.BLOQUEADA);
             case 3 -> cuenta.cambiarEstado(EstadoCuenta.CERRADA);
-            default -> { return; }
+            default -> {
+                return;
+            }
         }
         System.out.println("Estado actualizado.");
     }
 
+    private static void cobrarComisionManejo() {
+        Cuenta cuenta = pedirCuenta("Cuenta corriente");
+        if (cuenta == null) {
+            return;
+        }
+        if (cuenta instanceof CuentaCorriente corriente) {
+            System.out.println("Comision de manejo cobrada: $" + corriente.cobrarComisionManejo());
+        } else {
+            System.out.println("La cuenta no es corriente.");
+        }
+    }
+
+    // ---------- Transacciones ----------
 
     private static void depositar() {
-        Cuenta cuenta = pedirCuenta("Numero de cuenta");
+        Cuenta cuenta = pedirCuenta("Cuenta");
         if (cuenta == null) {
             return;
         }
         double monto = leerDecimal("Monto a depositar");
-        String medio = leerTexto("Medio (EFECTIVO, CHEQUE...)").toUpperCase();
-        aplicar(new Deposito(monto, cuenta, medio));
+        aplicar(new Deposito(monto, cuenta, pedirCanal()));
     }
 
     private static void retirar() {
-        Cuenta cuenta = pedirCuenta("Numero de cuenta");
+        Cuenta cuenta = pedirCuenta("Cuenta");
         if (cuenta == null) {
             return;
         }
         double monto = leerDecimal("Monto a retirar");
-        String canal = leerTexto("Canal (VENTANILLA, CAJERO...)").toUpperCase();
-        aplicar(new Retiro(monto, cuenta, canal));
+        aplicar(new Retiro(monto, cuenta, pedirCanal()));
     }
 
     private static void transferir() {
@@ -251,27 +256,31 @@ public class Main {
             return;
         }
         double monto = leerDecimal("Monto a transferir");
-        String referencia = leerTexto("Referencia");
-        aplicar(new Transferencia(monto, origen, destino, referencia));
+        aplicar(new Transferencia(monto, origen, destino, Canal.TRANSFERENCIA));
     }
 
-
-    private static <T extends Transaccion & Comisionable> void aplicar(T operacion) {
+    /** Ejecuta un deposito, retiro o transferencia y muestra el resultado. */
+    private static void aplicar(Transaccion operacion) {
         operacion.ejecutar();
-        operacionesAplicadas.add(operacion);
-        System.out.println("Operacion: " + operacion);
-        System.out.println("Comision: " + dinero(operacion.calcularComision()));
-        String comprobante = new Comprobante(operacion).generarTexto();
-        if (comprobante != null) {
-            System.out.println(comprobante);
-        }
-    }
-
-    private static void registrarEmpleado() {
-        if (sucursal == null) {
-            System.out.println("No hay sucursal a la cual asignar al empleado.");
+        if (operacion.getEstado() != EstadoTransaccion.APLICADA) {
+            System.out.println("Operacion rechazada: " + operacion);
             return;
         }
+        // El modelo aun no registra los movimientos, asi que se guardan aqui.
+        operacion.getCuentaOrigen().getHistorial().registrar(operacion);
+        if (operacion.getCuentaDestino() != null) {
+            operacion.getCuentaDestino().getHistorial().registrar(operacion);
+        }
+        // Deposito, Retiro y Transferencia implementan Comisionable.
+        Comisionable comisionable = (Comisionable) operacion;
+        operacionesAplicadas.add(comisionable);
+        System.out.println(operacion.getComprobante().generarTexto());
+        System.out.println("Comision: $" + comisionable.calcularComision());
+    }
+
+    // ---------- Empleados ----------
+
+    private static void registrarEmpleado() {
         System.out.println("Tipo de empleado: 1. Cajero  2. Ejecutivo bancario");
         int tipo = leerEntero("Tipo");
         if (tipo != 1 && tipo != 2) {
@@ -282,49 +291,97 @@ public class Main {
         String apellido = leerTexto("Apellido");
         String telefono = leerTexto("Telefono");
         String correo = leerTexto("Correo");
-        String numero = String.format("E-%04d", ++consecutivoEmpleado);
+        String numero = siguienteNumeroEmpleado();
 
-        Empleado empleado = (tipo == 1)
-                ? new Cajero(nombre, apellido, telefono, correo, numero,
-                        leerTexto("Turno (MATUTINO, VESPERTINO)").toUpperCase())
-                : new EjecutivoBancario(nombre, apellido, telefono, correo, numero,
-                        leerTexto("Area"), leerDecimal("Limite de autorizacion"));
+        Empleado empleado;
+        if (tipo == 1) {
+            String turno = leerTexto("Turno (MATUTINO, VESPERTINO)").toUpperCase();
+            empleado = new Cajero(nombre, apellido, telefono, correo, numero, turno);
+        } else {
+            String area = leerTexto("Area");
+            double limite = leerDecimal("Limite de autorizacion");
+            empleado = new EjecutivoBancario(nombre, apellido, telefono, correo, numero, area, limite);
+        }
         sucursal.asignarEmpleado(empleado);
         mostrarPlantilla();
     }
 
+    private static void quitarEmpleado() {
+        mostrarPlantilla();
+        String numero = leerTexto("Numero de empleado").toUpperCase();
+        if (sucursal.removerEmpleado(numero)) {
+            System.out.println("Empleado removido.");
+            mostrarPlantilla();
+        } else {
+            System.out.println("No existe un empleado con ese numero.");
+        }
+    }
+
     private static void mostrarPlantilla() {
-        System.out.println("Plantilla de la sucursal:");
+        System.out.println("Plantilla de la sucursal " + sucursal.getClave() + ":");
         for (Empleado empleado : sucursal.listarEmpleados()) {
             System.out.println(" - " + empleado.getNumeroEmpleado() + "  "
                     + empleado.getNombreCompleto() + "  (" + empleado.obtenerRol() + ")");
         }
     }
 
+    // ---------- Consultas ----------
+
     private static void mostrarIntereses(Cliente cliente) {
+        List<Cuenta> cuentas = banco.buscarCuenta(cliente);
+        double total = 0;
+        for (Cuenta cuenta : cuentas) {
+            double interes = cuenta.calcularInteres();
+            total += interes;
+            System.out.println(" - " + cuenta.getNumeroCuenta() + " ("
+                    + cuenta.getClass().getSimpleName() + ")  interes: $" + redondear(interes));
+        }
+        System.out.println("Interes total: $" + redondear(total));
+    }
+
+    /** Muestra los movimientos de todas las cuentas del cliente. */
+    private static void mostrarHistorial(Cliente cliente) {
         List<Cuenta> cuentas = banco.buscarCuenta(cliente);
         if (cuentas.isEmpty()) {
             System.out.println("El cliente no tiene cuentas.");
             return;
         }
-        double total = 0;
         for (Cuenta cuenta : cuentas) {
-            double interes = cuenta.calcularInteres();
-            total += interes;
-            System.out.println(" - " + cuenta + "  interes: " + dinero(interes));
+            System.out.println("Cuenta " + cuenta.getNumeroCuenta() + ":");
+            mostrarMovimientos(cuenta.getHistorial().obtenerMovimientos());
         }
-        System.out.println("Interes total: " + dinero(total));
     }
 
-    private static void mostrarHistorial(Cliente cliente) {
-        List<Transaccion> movimientos = banco.historialPorCliente(cliente);
-        if (movimientos.isEmpty()) {
-            System.out.println("Sin movimientos registrados.");
+    private static void consultarHistorialCuenta() {
+        Cuenta cuenta = pedirCuenta("Cuenta a consultar");
+        if (cuenta == null) {
             return;
         }
-        int numero = 1;
+        HistorialMovimientos historial = cuenta.getHistorial();
+        System.out.println("1. Todo  2. Un dia  3. Rango de fechas");
+        switch (leerEntero("Opcion")) {
+            case 1 -> mostrarMovimientos(historial.obtenerMovimientos());
+            case 2 -> {
+                LocalDate fecha = leerFecha("Fecha (AAAA-MM-DD)");
+                mostrarMovimientos(historial.consultarPorFecha(fecha));
+            }
+            case 3 -> {
+                LocalDate desde = leerFecha("Desde (AAAA-MM-DD)");
+                LocalDate hasta = leerFecha("Hasta (AAAA-MM-DD)");
+                mostrarMovimientos(historial.consultarPorFecha(desde, hasta));
+            }
+            default -> System.out.println("Opcion no valida.");
+        }
+    }
+
+    private static void mostrarMovimientos(List<Transaccion> movimientos) {
+        if (movimientos.isEmpty()) {
+            System.out.println(" Sin movimientos registrados.");
+            return;
+        }
         for (Transaccion movimiento : movimientos) {
-            System.out.println(numero++ + ". " + movimiento);
+            System.out.println(" - " + movimiento.getFechaHora().toLocalDate() + "  "
+                    + movimiento + "  monto: $" + movimiento.getMonto());
         }
     }
 
@@ -334,73 +391,83 @@ public class Main {
             total += operacion.calcularComision();
         }
         System.out.println("Operaciones aplicadas en la sesion: " + operacionesAplicadas.size());
-        System.out.println("Total de comisiones: " + dinero(total));
+        System.out.println("Total de comisiones: $" + total);
     }
 
+    // ---------- Demostracion ----------
+
     private static void ejecutarDemostracion() {
-        paso("1. Registrar dos clientes");
+        System.out.println("\n--- 1. Registrar dos clientes ---");
         Cliente ana = new Cliente("Ana", "Perez", "2281234567", "ana@correo.com",
                 "Calle 1 #10", "PEGA900101MVZRRN01", LocalDate.of(1990, 1, 1));
         Cliente luis = new Cliente("Luis", "Gomez", "2287654321", "luis@correo.com",
                 "Calle 2 #20", "GOLU850505HVZMSS02", LocalDate.of(1985, 5, 5));
-        intentar(() -> banco.registrarCliente(ana));
-        intentar(() -> banco.registrarCliente(luis));
-        System.out.println(ana);
-        System.out.println(luis);
+        banco.registrarCliente(ana);
+        banco.registrarCliente(luis);
+        System.out.println(ana.getNombreCompleto() + " y " + luis.getNombreCompleto() + " registrados.");
 
-        paso("2. Registrar un cajero y un ejecutivo y asignarlos a la sucursal");
-        if (sucursal != null) {
-            Empleado cajero = new Cajero("Marta", "Ruiz", "2281112233", "marta@bancox.com",
-                    String.format("E-%04d", ++consecutivoEmpleado), "MATUTINO");
-            Empleado ejecutivo = new EjecutivoBancario("Jorge", "Diaz", "2284445566",
-                    "jorge@bancox.com", String.format("E-%04d", ++consecutivoEmpleado),
-                    "Credito", 50000);
-            intentar(() -> sucursal.asignarEmpleado(cajero));
-            intentar(() -> sucursal.asignarEmpleado(ejecutivo));
-            mostrarPlantilla();
-        }
+        System.out.println("\n--- 2. Asignar un cajero y un ejecutivo a la sucursal ---");
+        Cajero cajero = new Cajero("Marta", "Ruiz", "2281112233", "marta@bancox.com",
+                siguienteNumeroEmpleado(), "MATUTINO");
+        EjecutivoBancario ejecutivo = new EjecutivoBancario("Jorge", "Diaz", "2284445566",
+                "jorge@bancox.com", siguienteNumeroEmpleado(), "Credito", 50000);
+        sucursal.asignarEmpleado(cajero);
+        sucursal.asignarEmpleado(ejecutivo);
+        mostrarPlantilla();
 
-        paso("3. Abrir una cuenta de cada tipo");
-        Cuenta ahorro = new CuentaAhorro(String.format("BX-%05d", ++consecutivoCuenta),
-                ana, 10000, 0.04);
-        Cuenta corriente = new CuentaCorriente(String.format("BX-%05d", ++consecutivoCuenta),
-                ana, 5000, 2000);
-        Cuenta inversion = new CuentaInversion(String.format("BX-%05d", ++consecutivoCuenta),
-                luis, 20000, 90, 0.08);
+        System.out.println("\n--- 3. Abrir una cuenta de cada tipo ---");
+        System.out.println("Apertura autorizada para Ana: " + ejecutivo.autorizarApertura(ana));
+        System.out.println("Apertura autorizada para Luis: " + ejecutivo.autorizarApertura(luis));
+        Cuenta ahorro = new CuentaAhorro(siguienteNumeroCuenta(), ana, 10000, 0.04);
+        CuentaCorriente corriente = new CuentaCorriente(siguienteNumeroCuenta(), ana, 5000, 2000);
+        Cuenta inversion = new CuentaInversion(siguienteNumeroCuenta(), luis, 20000, 90, 0.08);
+        ana.agregarCuenta(ahorro);
+        ana.agregarCuenta(corriente);
+        luis.agregarCuenta(inversion);
         System.out.println(ahorro);
         System.out.println(corriente);
         System.out.println(inversion);
 
-        paso("4. Deposito, retiro y transferencia");
-        intentar(() -> aplicar(new Deposito(2500, ahorro, "EFECTIVO")));
-        intentar(() -> aplicar(new Retiro(1000, ahorro, "VENTANILLA")));
-        intentar(() -> aplicar(new Transferencia(1500, ahorro, inversion, "PAGO RENTA")));
+        System.out.println("\n--- 4. Deposito, retiro y transferencia ---");
+        aplicar(new Deposito(2500, ahorro, Canal.CAJERO_PROPIO));
+        aplicar(new Retiro(1000, ahorro, Canal.CAJERO_EXTERNO));
+        aplicar(new Transferencia(1500, ahorro, inversion, Canal.TRANSFERENCIA));
 
-        paso("5. Intento que viola una regla de negocio (retiro de inversion antes del vencimiento)");
-        intentar(() -> aplicar(new Retiro(500, inversion, "VENTANILLA")));
+        System.out.println("\n--- 5. Retiro de inversion antes del vencimiento (debe rechazarse) ---");
+        aplicar(new Retiro(500, inversion, Canal.CAJERO_PROPIO));
 
-        paso("6. Intereses por cuenta (polimorfismo)");
+        System.out.println("\n--- 6. Intereses por cuenta (polimorfismo) ---");
         mostrarIntereses(ana);
         mostrarIntereses(luis);
 
-        paso("7. Total de comisiones (interfaz Comisionable)");
+        System.out.println("\n--- 7. Total de comisiones (interfaz Comisionable) ---");
         mostrarTotalComisiones();
 
-        paso("8. Historial de movimientos de Ana");
+        System.out.println("\n--- 8. Comision de manejo de la cuenta corriente ---");
+        System.out.println("Comision de manejo cobrada: $" + corriente.cobrarComisionManejo());
+
+        System.out.println("\n--- 9. Historial de movimientos de Ana ---");
         mostrarHistorial(ana);
     }
 
-    private static void paso(String titulo) {
-        System.out.println();
-        System.out.println("--- " + titulo + " ---");
+    // ---------- Apoyo ----------
+
+    private static String siguienteNumeroCuenta() {
+        consecutivoCuenta++;
+        return "BX-" + consecutivoCuenta;
     }
 
-    private static void intentar(Runnable accion) {
-        try {
-            accion.run();
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            System.out.println("Rechazado: " + e.getMessage());
+    private static String siguienteNumeroEmpleado() {
+        consecutivoEmpleado++;
+        return "E-" + consecutivoEmpleado;
+    }
+
+    private static Canal pedirCanal() {
+        System.out.println("Canal: 1. Cajero propio  2. Cajero externo");
+        if (leerEntero("Canal") == 2) {
+            return Canal.CAJERO_EXTERNO;
         }
+        return Canal.CAJERO_PROPIO;
     }
 
     private static Cliente pedirCliente() {
@@ -412,61 +479,49 @@ public class Main {
         return cliente;
     }
 
+    /**
+     * Busca la cuenta entre las del titular, porque Banco.buscarCuenta(String)
+     * todavia no esta implementado.
+     */
     private static Cuenta pedirCuenta(String etiqueta) {
-        String numero = leerTexto(etiqueta).toUpperCase();
-        Cuenta cuenta = banco.buscarCuenta(numero);
-        if (cuenta == null) {
-            System.out.println("No existe la cuenta " + numero + ".");
+        System.out.println(etiqueta + ":");
+        Cliente titular = pedirCliente();
+        if (titular == null) {
+            return null;
         }
-        return cuenta;
+        String numero = leerTexto("Numero de cuenta").toUpperCase();
+        for (Cuenta cuenta : banco.buscarCuenta(titular)) {
+            if (cuenta.getNumeroCuenta().equals(numero)) {
+                return cuenta;
+            }
+        }
+        System.out.println("El cliente no tiene la cuenta " + numero + ".");
+        return null;
     }
 
     private static String leerTexto(String etiqueta) {
-        while (true) {
+        String texto = "";
+        while (texto.isEmpty()) {
             System.out.print(etiqueta + ": ");
-            String texto = ENTRADA.nextLine().trim();
-            if (!texto.isEmpty()) {
-                return texto;
-            }
-            System.out.println("Este dato no puede estar vacio.");
+            texto = ENTRADA.nextLine().trim();
         }
+        return texto;
     }
 
     private static int leerEntero(String etiqueta) {
-        while (true) {
-            try {
-                return Integer.parseInt(leerTexto(etiqueta));
-            } catch (NumberFormatException e) {
-                System.out.println("Escribe un numero entero.");
-            }
-        }
+        return Integer.parseInt(leerTexto(etiqueta));
     }
 
     private static double leerDecimal(String etiqueta) {
-        while (true) {
-            try {
-                return Double.parseDouble(leerTexto(etiqueta).replace(',', '.'));
-            } catch (NumberFormatException e) {
-                System.out.println("Escribe un numero (ejemplo 1500.50).");
-            }
-        }
+        return Double.parseDouble(leerTexto(etiqueta));
     }
 
     private static LocalDate leerFecha(String etiqueta) {
-        while (true) {
-            try {
-                return LocalDate.parse(leerTexto(etiqueta));
-            } catch (DateTimeParseException e) {
-                System.out.println("Fecha no valida. Usa el formato AAAA-MM-DD.");
-            }
-        }
+        return LocalDate.parse(leerTexto(etiqueta));
     }
 
-    private static boolean confirmar(String pregunta) {
-        return leerTexto(pregunta + " (S/N)").equalsIgnoreCase("S");
+    /** Redondea a dos decimales. */
+    private static double redondear(double monto) {
+        return Math.round(monto * 100) / 100.0;
     }
-
-    private static String dinero(double monto) {
-        return String.format("$%,.2f", monto);
-    }
-}1
+}

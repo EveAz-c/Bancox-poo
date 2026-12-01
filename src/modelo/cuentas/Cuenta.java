@@ -72,4 +72,15 @@ public abstract class Cuenta {
         return "Cuenta{" + "numeroCuenta=" + numeroCuenta + ", saldo=" + saldo + ", fechaApertura=" + fechaApertura + ", estado=" + estado + "}";
     }
 
+    public String getNumeroCuenta() {
+        return numeroCuenta;
+    }
+
+    public Cliente getTitular() {
+        return titular;
+    }
+
+    public HistorialMovimientos getHistorial() {
+        return historial;
+    }
 }

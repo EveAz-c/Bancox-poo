@@ -17,8 +17,7 @@ public class CuentaAhorro extends Cuenta {
 
     @Override
     public double calcularInteres() {
-        // TODO: implementar
-        return 0;
+        return saldo * tasaInteres / 12.0;
     }
 
     // POLIMORFISMO:
