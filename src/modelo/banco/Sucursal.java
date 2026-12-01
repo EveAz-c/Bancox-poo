@@ -4,12 +4,22 @@ import java.util.ArrayList;
 import java.util.List;
 import modelo.personas.Empleado;
 
+/** Sucursal del banco que agrupa a sus empleados. */
 public class Sucursal {
     private String clave;
     private String nombre;
     private String direccion;
+    // AGREGACIÓN: los empleados existen aunque se quiten de la sucursal.
     private List<Empleado> empleados = new ArrayList<>();
 
+    /**
+     * Crea una sucursal sin empleados.
+     *
+     * @param clave clave de la sucursal
+     * @param nombre nombre de la sucursal
+     * @param direccion dirección de la sucursal
+     * @throws IllegalArgumentException si algún dato es nulo
+     */
     public Sucursal(String clave, String nombre, String direccion) {
         if(clave == null || nombre == null || direccion == null) {
             throw new IllegalArgumentException("Los parámetros no pueden ser nulos");
@@ -19,10 +29,21 @@ public class Sucursal {
         this.direccion = direccion;
     }
 
+    /**
+     * Obtiene la clave de la sucursal.
+     *
+     * @return clave de la sucursal
+     */
     public String getClave() {
         return clave;
     }
 
+    /**
+     * Asigna un empleado a la sucursal.
+     *
+     * @param empleado empleado por asignar
+     * @throws IllegalArgumentException si es nulo o ya está asignado
+     */
     public void asignarEmpleado(Empleado empleado) {
         if (empleado == null) {
             throw new IllegalArgumentException("El empleado no puede ser nulo");
@@ -33,6 +54,13 @@ public class Sucursal {
         empleados.add(empleado);
     }
 
+    /**
+     * Quita de la sucursal al empleado con el número indicado. El empleado no se destruye.
+     *
+     * @param numeroEmpleado número del empleado
+     * @return {@code true} si se quitó; {@code false} si no se encontró
+     * @throws IllegalArgumentException si el número es nulo
+     */
     public boolean removerEmpleado(String numeroEmpleado) {
         if (numeroEmpleado == null) {
             throw new IllegalArgumentException("El número de empleado no puede ser nulo");
@@ -40,6 +68,11 @@ public class Sucursal {
         return empleados.removeIf(empleado -> empleado.getNumeroEmpleado().equals(numeroEmpleado));
     }
 
+    /**
+     * Lista los empleados asignados.
+     *
+     * @return copia de la lista de empleados
+     */
     public List<Empleado> listarEmpleados() {
         return new ArrayList<>(empleados);
     }

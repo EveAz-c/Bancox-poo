@@ -41,6 +41,11 @@ public class Main {
     private static int consecutivoCuenta = 0;
     private static int consecutivoEmpleado = 0;
 
+    /**
+     * Crea el banco con su sucursal y repite el menu hasta elegir salir.
+     *
+     * @param args argumentos de la linea de comandos; no se usan
+     */
     public static void main(String[] args) {
         banco = new Banco("Bancox", "BXO010101AB1");
         sucursal = banco.crearSucursal("S-001", "Matriz", "Av. Principal 100");
@@ -58,6 +63,7 @@ public class Main {
         System.out.println("Hasta luego.");
     }
 
+    /** Muestra las opciones del menu. */
     private static void mostrarMenu() {
         System.out.println();
         System.out.println("========== BANCOX ==========");
@@ -80,6 +86,11 @@ public class Main {
         System.out.println(" 0. Salir");
     }
 
+    /**
+     * Ejecuta la opcion elegida en el menu.
+     *
+     * @param opcion numero de la opcion
+     */
     private static void ejecutarOpcion(int opcion) {
         switch (opcion) {
             case 1 -> registrarCliente();
@@ -115,6 +126,7 @@ public class Main {
 
     // ---------- Clientes ----------
 
+    /** Pide los datos de un cliente y lo registra. */
     private static void registrarCliente() {
         String nombre = leerTexto("Nombre");
         String apellido = leerTexto("Apellido");
@@ -129,6 +141,7 @@ public class Main {
         System.out.println("Cliente registrado: " + cliente.getNombreCompleto());
     }
 
+    /** Muestra un cliente y permite cambiar sus datos de contacto. */
     private static void consultarYActualizarCliente() {
         Cliente cliente = pedirCliente();
         if (cliente == null) {
@@ -147,6 +160,7 @@ public class Main {
         System.out.println("Datos actualizados.");
     }
 
+    /** Pide confirmacion y da de baja a un cliente. */
     private static void darDeBajaCliente() {
         String curp = leerTexto("CURP del cliente").toUpperCase();
         if (!leerTexto("Confirmar la baja (S/N)").equalsIgnoreCase("S")) {
@@ -162,6 +176,7 @@ public class Main {
 
     // ---------- Cuentas ----------
 
+    /** Abre una cuenta del tipo elegido y la vincula con su titular. */
     private static void abrirCuenta() {
         Cliente titular = pedirCliente();
         if (titular == null) {
@@ -193,6 +208,7 @@ public class Main {
         System.out.println(cuenta);
     }
 
+    /** Muestra una cuenta y permite cambiar su estado. */
     private static void consultarCuenta() {
         Cuenta cuenta = pedirCuenta("Cuenta");
         if (cuenta == null) {
@@ -214,6 +230,7 @@ public class Main {
         System.out.println("Estado actualizado.");
     }
 
+    /** Cobra la comision de manejo a una cuenta corriente. */
     private static void cobrarComisionManejo() {
         Cuenta cuenta = pedirCuenta("Cuenta corriente");
         if (cuenta == null) {
@@ -228,6 +245,7 @@ public class Main {
 
     // ---------- Transacciones ----------
 
+    /** Pide los datos de un deposito y lo aplica. */
     private static void depositar() {
         Cuenta cuenta = pedirCuenta("Cuenta");
         if (cuenta == null) {
@@ -237,6 +255,7 @@ public class Main {
         aplicar(new Deposito(monto, cuenta, pedirCanal()));
     }
 
+    /** Pide los datos de un retiro y lo aplica. */
     private static void retirar() {
         Cuenta cuenta = pedirCuenta("Cuenta");
         if (cuenta == null) {
@@ -246,6 +265,7 @@ public class Main {
         aplicar(new Retiro(monto, cuenta, pedirCanal()));
     }
 
+    /** Pide los datos de una transferencia y la aplica. */
     private static void transferir() {
         Cuenta origen = pedirCuenta("Cuenta de origen");
         if (origen == null) {
@@ -259,7 +279,12 @@ public class Main {
         aplicar(new Transferencia(monto, origen, destino, Canal.TRANSFERENCIA));
     }
 
-    /** Ejecuta un deposito, retiro o transferencia y muestra el resultado. */
+    /**
+     * Ejecuta un deposito, retiro o transferencia y muestra el resultado. Si se aplica,
+     * la registra en el historial y en la lista de comisiones.
+     *
+     * @param operacion transaccion que ademas implementa Comisionable
+     */
     private static void aplicar(Transaccion operacion) {
         operacion.ejecutar();
         if (operacion.getEstado() != EstadoTransaccion.APLICADA) {
@@ -280,6 +305,7 @@ public class Main {
 
     // ---------- Empleados ----------
 
+    /** Registra un cajero o ejecutivo y lo asigna a la sucursal. */
     private static void registrarEmpleado() {
         System.out.println("Tipo de empleado: 1. Cajero  2. Ejecutivo bancario");
         int tipo = leerEntero("Tipo");
@@ -306,6 +332,7 @@ public class Main {
         mostrarPlantilla();
     }
 
+    /** Quita un empleado de la sucursal. */
     private static void quitarEmpleado() {
         mostrarPlantilla();
         String numero = leerTexto("Numero de empleado").toUpperCase();
@@ -317,6 +344,7 @@ public class Main {
         }
     }
 
+    /** Lista los empleados de la sucursal. */
     private static void mostrarPlantilla() {
         System.out.println("Plantilla de la sucursal " + sucursal.getClave() + ":");
         for (Empleado empleado : sucursal.listarEmpleados()) {
@@ -327,6 +355,11 @@ public class Main {
 
     // ---------- Consultas ----------
 
+    /**
+     * Muestra el interes de cada cuenta del cliente y el total.
+     *
+     * @param cliente cliente por consultar
+     */
     private static void mostrarIntereses(Cliente cliente) {
         List<Cuenta> cuentas = banco.buscarCuenta(cliente);
         double total = 0;
@@ -339,7 +372,11 @@ public class Main {
         System.out.println("Interes total: $" + redondear(total));
     }
 
-    /** Muestra los movimientos de todas las cuentas del cliente. */
+    /**
+     * Muestra los movimientos de todas las cuentas del cliente.
+     *
+     * @param cliente cliente por consultar
+     */
     private static void mostrarHistorial(Cliente cliente) {
         List<Cuenta> cuentas = banco.buscarCuenta(cliente);
         if (cuentas.isEmpty()) {
@@ -352,6 +389,7 @@ public class Main {
         }
     }
 
+    /** Consulta los movimientos de una cuenta: todos, de un dia o de un rango. */
     private static void consultarHistorialCuenta() {
         Cuenta cuenta = pedirCuenta("Cuenta a consultar");
         if (cuenta == null) {
@@ -374,6 +412,11 @@ public class Main {
         }
     }
 
+    /**
+     * Imprime una lista de movimientos.
+     *
+     * @param movimientos movimientos por mostrar
+     */
     private static void mostrarMovimientos(List<Transaccion> movimientos) {
         if (movimientos.isEmpty()) {
             System.out.println(" Sin movimientos registrados.");
@@ -385,6 +428,7 @@ public class Main {
         }
     }
 
+    /** Suma las comisiones de las operaciones aplicadas en la sesion. */
     private static void mostrarTotalComisiones() {
         double total = 0;
         for (Comisionable operacion : operacionesAplicadas) {
@@ -396,6 +440,7 @@ public class Main {
 
     // ---------- Demostracion ----------
 
+    /** Ejecuta un escenario de ejemplo que recorre las funciones principales. */
     private static void ejecutarDemostracion() {
         System.out.println("\n--- 1. Registrar dos clientes ---");
         Cliente ana = new Cliente("Ana", "Perez", "2281234567", "ana@correo.com",
@@ -452,16 +497,31 @@ public class Main {
 
     // ---------- Apoyo ----------
 
+    /**
+     * Genera el siguiente numero de cuenta.
+     *
+     * @return numero de cuenta
+     */
     private static String siguienteNumeroCuenta() {
         consecutivoCuenta++;
         return "BX-" + consecutivoCuenta;
     }
 
+    /**
+     * Genera el siguiente numero de empleado.
+     *
+     * @return numero de empleado
+     */
     private static String siguienteNumeroEmpleado() {
         consecutivoEmpleado++;
         return "E-" + consecutivoEmpleado;
     }
 
+    /**
+     * Pide el canal de la operacion.
+     *
+     * @return cajero externo si se elige 2; en otro caso, cajero propio
+     */
     private static Canal pedirCanal() {
         System.out.println("Canal: 1. Cajero propio  2. Cajero externo");
         if (leerEntero("Canal") == 2) {
@@ -470,6 +530,11 @@ public class Main {
         return Canal.CAJERO_PROPIO;
     }
 
+    /**
+     * Pide una CURP y busca al cliente.
+     *
+     * @return el cliente, o {@code null} si no existe
+     */
     private static Cliente pedirCliente() {
         String curp = leerTexto("CURP del cliente").toUpperCase();
         Cliente cliente = banco.buscarCliente(curp);
@@ -482,6 +547,9 @@ public class Main {
     /**
      * Busca la cuenta entre las del titular, porque Banco.buscarCuenta(String)
      * todavia no esta implementado.
+     *
+     * @param etiqueta texto que indica que cuenta se pide
+     * @return la cuenta, o {@code null} si no se encuentra
      */
     private static Cuenta pedirCuenta(String etiqueta) {
         System.out.println(etiqueta + ":");
@@ -499,6 +567,12 @@ public class Main {
         return null;
     }
 
+    /**
+     * Lee un texto y repite la pregunta mientras este vacio.
+     *
+     * @param etiqueta texto de la pregunta
+     * @return texto sin espacios en los extremos
+     */
     private static String leerTexto(String etiqueta) {
         String texto = "";
         while (texto.isEmpty()) {
@@ -508,19 +582,45 @@ public class Main {
         return texto;
     }
 
+    /**
+     * Lee un numero entero.
+     *
+     * @param etiqueta texto de la pregunta
+     * @return numero leido
+     * @throws NumberFormatException si no es un entero
+     */
     private static int leerEntero(String etiqueta) {
         return Integer.parseInt(leerTexto(etiqueta));
     }
 
+    /**
+     * Lee un numero decimal.
+     *
+     * @param etiqueta texto de la pregunta
+     * @return numero leido
+     * @throws NumberFormatException si no es un numero
+     */
     private static double leerDecimal(String etiqueta) {
         return Double.parseDouble(leerTexto(etiqueta));
     }
 
+    /**
+     * Lee una fecha con formato AAAA-MM-DD.
+     *
+     * @param etiqueta texto de la pregunta
+     * @return fecha leida
+     * @throws java.time.format.DateTimeParseException si el formato no es valido
+     */
     private static LocalDate leerFecha(String etiqueta) {
         return LocalDate.parse(leerTexto(etiqueta));
     }
 
-    /** Redondea a dos decimales. */
+    /**
+     * Redondea a dos decimales.
+     *
+     * @param monto cantidad por redondear
+     * @return cantidad redondeada
+     */
     private static double redondear(double monto) {
         return Math.round(monto * 100) / 100.0;
     }

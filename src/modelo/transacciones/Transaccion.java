@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import modelo.banco.Sucursal;
 import modelo.cuentas.Cuenta;
 
+/** Operación de dinero sobre una cuenta. Nace pendiente y cada tipo define cómo se ejecuta. */
 public abstract class Transaccion {
     protected String idTransaccion;
     protected double monto;
@@ -15,9 +16,16 @@ public abstract class Transaccion {
     protected Sucursal realizadaEn;
     protected Comprobante comprobante;
 
+    /** Crea una transacción sin datos. */
     public Transaccion() {
     }
 
+    /**
+     * Crea una transacción pendiente con identificador consecutivo.
+     *
+     * @param monto cantidad de la operación
+     * @param cuentaOrigen cuenta sobre la que se opera
+     */
     public Transaccion(double monto, Cuenta cuentaOrigen) {
         this.idTransaccion = "ID-" + (++contador);
         this.monto = monto;
@@ -26,38 +34,75 @@ public abstract class Transaccion {
         this.fechaHora = LocalDateTime.now();
     }
 
+    /** Aplica la operación y actualiza su estado. */
     public abstract void ejecutar();
 
+    /** Cancela la transacción si sigue pendiente. */
     public void cancelar() {
         if (estado==EstadoTransaccion.PENDIENTE) {
             estado=EstadoTransaccion.CANCELADA;
         }
     }
 
+    /**
+     * Obtiene el monto.
+     *
+     * @return monto de la operación
+     */
     public double getMonto() {
         return monto;
     }
 
+    /**
+     * Obtiene el estado.
+     *
+     * @return estado actual
+     */
     public EstadoTransaccion getEstado() {
         return estado;
     }
 
+    /**
+     * Obtiene el comprobante.
+     *
+     * @return comprobante, o {@code null} si no se aplicó
+     */
     public Comprobante getComprobante() {
         return comprobante;
     }
 
+    /**
+     * Obtiene la cuenta de origen.
+     *
+     * @return cuenta de origen
+     */
     public Cuenta getCuentaOrigen() {
         return cuentaOrigen;
     }
 
+    /**
+     * Obtiene la cuenta de destino.
+     *
+     * @return cuenta de destino, o {@code null} si no tiene
+     */
     public Cuenta getCuentaDestino() {
         return cuentaDestino;
     }
 
+    /**
+     * Obtiene la fecha y hora.
+     *
+     * @return momento de creación o de la última ejecución
+     */
     public LocalDateTime getFechaHora() {
         return fechaHora;
     }
 
+    /**
+     * Describe la transacción.
+     *
+     * @return identificador, monto, fecha y estado
+     */
     @Override
     public String toString() {
         return "Transaccion{" + "idTransaccion=" + idTransaccion + ", monto=" + monto + ", fechaHora=" + fechaHora + ", estado=" + estado + "}";

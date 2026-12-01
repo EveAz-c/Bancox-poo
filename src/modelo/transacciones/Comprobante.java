@@ -2,6 +2,7 @@ package modelo.transacciones;
 
 import java.time.LocalDateTime;
 
+/** Comprobante de una transacción, con folio consecutivo. */
 public class Comprobante {
     private int folio;
     private LocalDateTime fechaEmision;
@@ -9,6 +10,11 @@ public class Comprobante {
     private static int totalEmitidos = 0;
     private double montoTotal = 0;
 
+    /**
+     * Emite un comprobante con el siguiente folio.
+     *
+     * @param transaccion transacción que se comprueba
+     */
     public Comprobante(Transaccion transaccion) {
         this.folio= ++totalEmitidos;
         this.fechaEmision=LocalDateTime.now();
@@ -16,6 +22,11 @@ public class Comprobante {
         this.montoTotal=transaccion.getMonto();
     }
 
+    /**
+     * Genera el texto imprimible del comprobante.
+     *
+     * @return folio, fechas, tipo, estado, monto y descripción de la transacción
+     */
     public String generarTexto() {
         return "COMPROBANTE #" + folio + "\n"
                 + "Fecha: " + fechaEmision + "\n"
@@ -26,6 +37,11 @@ public class Comprobante {
                 + transaccion;
     }
 
+    /**
+     * Obtiene el folio.
+     *
+     * @return número de folio
+     */
     public int getFolio() {
         return folio;
     }
