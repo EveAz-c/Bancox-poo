@@ -12,15 +12,11 @@ public class Cliente extends Persona {
     // STATIC: constante compartida por todos los clientes.
     private static final int MAYORIA_DE_EDAD = 18;
 
-    private String direccion;
-    private String curp;
-    private LocalDate fechaNacimiento;
+    protected String direccion;
+    protected String curp;
+    protected LocalDate fechaNacimiento;
     // ASOCIACIÓN: el cliente se relaciona con sus cuentas.
-    private List<Cuenta> cuentas = new ArrayList<>();
-
-    /** Crea un cliente sin datos. */
-    public Cliente() {
-    }
+    protected List<Cuenta> cuentas = new ArrayList<>();
 
     /**
      * Crea un cliente sin cuentas.
@@ -62,15 +58,14 @@ public class Cliente extends Persona {
         cuentas.add(cuenta);
     }
 
-    // SOBRESCRITURA: reemplaza el método heredado de Persona.
     /**
-     * Une el nombre y el apellido.
+     * Desvincula una cuenta del cliente.
      *
-     * @return nombre completo
+     * @param cuenta cuenta por quitar
+     * @return {@code true} si la cuenta era del cliente
      */
-    @Override
-    public String getNombreCompleto() {
-        return nombre + " " + apellido;
+    public boolean removerCuenta(Cuenta cuenta) {
+        return cuentas.remove(cuenta);
     }
 
     /**
@@ -83,6 +78,15 @@ public class Cliente extends Persona {
             return false;
         }
         return Period.between(fechaNacimiento, LocalDate.now()).getYears() >= MAYORIA_DE_EDAD;
+    }
+
+    /**
+     * Obtiene la dirección.
+     *
+     * @return dirección
+     */
+    public String getDireccion() {
+        return direccion;
     }
 
     /**
@@ -114,13 +118,15 @@ public class Cliente extends Persona {
         return "Cliente";
     }
 
+    // SOBRESCRITURA: reemplaza el toString() de Persona y agrega los datos propios del cliente.
     /**
      * Describe al cliente.
      *
-     * @return dirección, CURP y fecha de nacimiento
+     * @return nombre, datos de contacto, dirección, CURP y fecha de nacimiento
      */
     @Override
     public String toString() {
-        return "Cliente{" + "direccion=" + direccion + ", curp=" + curp + ", fechaNacimiento=" + fechaNacimiento + "}";
+        return "Cliente{" + "nombre=" + getNombreCompleto() + ", telefono=" + telefono + ", correo=" + correo
+                + ", direccion=" + direccion + ", curp=" + curp + ", fechaNacimiento=" + fechaNacimiento + "}";
     }
 }
