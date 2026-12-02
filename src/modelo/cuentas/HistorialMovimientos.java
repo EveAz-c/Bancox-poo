@@ -50,11 +50,19 @@ public class HistorialMovimientos {
      * @param desde fecha inicial
      * @param hasta fecha final
      * @return movimientos dentro del rango
+     * @throws IllegalArgumentException si alguna fecha es nula o "desde" es posterior a "hasta"
      */
     public List<Transaccion> consultarPorFecha(LocalDate desde, LocalDate hasta) {
+        if (desde == null || hasta == null) {
+            throw new IllegalArgumentException("Las fechas no pueden ser nulas");
+        }
+        if (desde.isAfter(hasta)) {
+            throw new IllegalArgumentException("La fecha inicial no puede ser posterior a la final");
+        }
         List<Transaccion> transaccionesPorFecha = new ArrayList<>();
-        for(Transaccion t: movimientos) {
-            if(t.getFechaHora().toLocalDate().isBefore(hasta) && t.getFechaHora().toLocalDate().isAfter(desde) || (t.getFechaHora().toLocalDate().isEqual(desde) || t.getFechaHora().toLocalDate().isEqual(hasta))){
+        for (Transaccion t : movimientos) {
+            LocalDate dia = t.getFechaHora().toLocalDate();
+            if (!dia.isBefore(desde) && !dia.isAfter(hasta)) {
                 transaccionesPorFecha.add(t);
             }
         }
