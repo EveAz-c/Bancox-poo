@@ -81,15 +81,16 @@ public class Banco {
         if (curp == null) {
             throw new IllegalArgumentException("La CURP no puede ser nula");
         }
+        String buscada = curp.trim().toUpperCase();
         return clientes.stream()
-                .filter(c -> curp.equals(c.getCurp()))
+                .filter(c -> buscada.equals(c.getCurp()))
                 .findFirst()
                 .orElse(null);
     }
 
     /**
-     * Da de baja a un cliente cuyas cuentas estén cerradas o reporten saldo cero.
-     * Una cuenta que no está activa reporta saldo cero.
+     * Da de baja a un cliente cuyas cuentas estén cerradas o tengan saldo cero.
+     * Una cuenta bloqueada con saldo impide la baja.
      *
      * @param curp CURP del cliente
      * @return {@code true} si se dio de baja; {@code false} si no existe

@@ -36,7 +36,7 @@ public class Cliente extends Persona {
     public Cliente(String nombre, String apellido, String telefono, String correo, String direccion, String curp, LocalDate fechaNacimiento) {
         super(nombre, apellido, telefono, correo);
         this.direccion = direccion;
-        this.curp = curp;
+        this.curp = (curp == null) ? null : curp.trim().toUpperCase();
         this.fechaNacimiento = fechaNacimiento;
     }
 
@@ -89,9 +89,10 @@ public class Cliente extends Persona {
      * Cambia la dirección.
      *
      * @param direccion nueva dirección
+     * @throws IllegalArgumentException si es nula o está vacía
      */
     public void setDireccion(String direccion) {
-        this.direccion = direccion;
+        this.direccion = exigirTexto(direccion, "La dirección");
     }
 
     /**

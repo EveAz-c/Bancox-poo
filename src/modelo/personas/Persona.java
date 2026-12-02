@@ -31,28 +31,45 @@ public abstract class Persona {
     /**
      * Une el nombre y el apellido.
      *
-     * @return nombre completo, con un espacio al final
+     * @return nombre completo
      */
     public String getNombreCompleto() {
-        return nombre + " " + apellido + " ";
+        return nombre + " " + apellido;
     }
 
     /**
      * Cambia el teléfono.
      *
      * @param telefono nuevo teléfono
+     * @throws IllegalArgumentException si es nulo o está vacío
      */
     public void setTelefono(String telefono) {
-        this.telefono = telefono;
+        this.telefono = exigirTexto(telefono, "El teléfono");
     }
 
     /**
      * Cambia el correo.
      *
      * @param correo nuevo correo electrónico
+     * @throws IllegalArgumentException si es nulo o está vacío
      */
     public void setCorreo(String correo) {
-        this.correo = correo;
+        this.correo = exigirTexto(correo, "El correo");
+    }
+
+    /**
+     * Valida que un texto no sea nulo ni esté vacío.
+     *
+     * @param valor texto por validar
+     * @param campo nombre del dato, para el mensaje de error
+     * @return el texto sin espacios en los extremos
+     * @throws IllegalArgumentException si el texto es nulo o está vacío
+     */
+    protected static String exigirTexto(String valor, String campo) {
+        if (valor == null || valor.isBlank()) {
+            throw new IllegalArgumentException(campo + " no puede estar vacío");
+        }
+        return valor.trim();
     }
 
     /**

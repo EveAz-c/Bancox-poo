@@ -23,9 +23,10 @@ public class Cajero extends Empleado {
      * Cambia el turno.
      *
      * @param turno nuevo turno
+     * @throws IllegalArgumentException si es nulo o está vacío
      */
     public void setTurno(String turno) {
-        this.turno = turno;
+        this.turno = exigirTexto(turno, "El turno");
     }
 
     /**
