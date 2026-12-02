@@ -1,11 +1,13 @@
 package modelo.cuentas;
 
+import java.time.YearMonth;
 import modelo.personas.Cliente;
 
 /** Cuenta de ahorro: genera interés, no admite saldo negativo y limita el número de retiros. */
 public class CuentaAhorro extends Cuenta {
     private double tasaInteres;
     private int retirosMensuales;
+    private YearMonth mesDeConteo = YearMonth.now();
     private static final int LIMITE_RETIROS = 5;
 
     /** Crea una cuenta de ahorro sin datos. */
@@ -22,6 +24,9 @@ public class CuentaAhorro extends Cuenta {
      */
     public CuentaAhorro(String numeroCuenta, Cliente titular, double saldoInicial, double tasaInteres) {
         super(numeroCuenta, titular, saldoInicial);
+        if (tasaInteres < 0) {
+            throw new IllegalArgumentException("La tasa de interés no puede ser negativa");
+        }
         this.tasaInteres = tasaInteres;
     }
 
@@ -44,7 +49,17 @@ public class CuentaAhorro extends Cuenta {
      */
     @Override
     protected boolean puedeRetirar(double monto) {
+        reiniciarContadorSiCambioElMes();
         return monto <= saldo && retirosMensuales < LIMITE_RETIROS;
+    }
+
+    /** Pone el contador en cero cuando ya empezó un mes distinto al que se estaba contando. */
+    private void reiniciarContadorSiCambioElMes() {
+        YearMonth actual = YearMonth.now();
+        if (!actual.equals(mesDeConteo)) {
+            mesDeConteo = actual;
+            retirosMensuales = 0;
+        }
     }
 
     /**
@@ -58,13 +73,14 @@ public class CuentaAhorro extends Cuenta {
     }
 
     /**
-     * Retira dinero y cuenta el retiro. El contador no se reinicia cada mes.
+     * Retira dinero y cuenta el retiro. El contador se reinicia al empezar cada mes.
      *
      * @param monto cantidad por retirar
      * @return {@code true} si se realizó el retiro
      */
     @Override
     public boolean retirar(double monto) {
+       reiniciarContadorSiCambioElMes();
        if (!super.retirar(monto)) return false;
        retirosMensuales++;
        return true;

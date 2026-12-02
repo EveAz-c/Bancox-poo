@@ -26,8 +26,18 @@ public abstract class Cuenta {
      * @param numeroCuenta número de la cuenta
      * @param titular cliente dueño de la cuenta
      * @param saldoInicial saldo con el que se abre
+     * @throws IllegalArgumentException si falta el número o el titular, o el saldo es negativo
      */
     public Cuenta(String numeroCuenta, Cliente titular, double saldoInicial) {
+        if (numeroCuenta == null || numeroCuenta.isBlank()) {
+            throw new IllegalArgumentException("El número de cuenta no puede estar vacío");
+        }
+        if (titular == null) {
+            throw new IllegalArgumentException("La cuenta debe tener un titular");
+        }
+        if (saldoInicial < 0) {
+            throw new IllegalArgumentException("El saldo inicial no puede ser negativo");
+        }
         this.numeroCuenta = numeroCuenta;
         this.titular = titular;
         this.saldo = saldoInicial;
@@ -35,6 +45,15 @@ public abstract class Cuenta {
         this.fechaApertura = LocalDate.now();
         this.historial = new HistorialMovimientos(numeroCuenta);
         totalCuentas++;
+    }
+
+    /**
+     * Obtiene cuántas cuentas se han creado.
+     *
+     * @return total de cuentas creadas
+     */
+    public static int getTotalCuentas() {
+        return totalCuentas;
     }
 
     /**
@@ -79,23 +98,34 @@ public abstract class Cuenta {
     }
 
     /**
-     * Consulta el saldo.
+     * Consulta el saldo. Una cuenta bloqueada o cerrada conserva su dinero, así que
+     * el saldo se reporta igual en cualquier estado.
      *
-     * @return el saldo, o cero si la cuenta no está activa
+     * @return el saldo de la cuenta
      */
     public double consultarSaldo() {
-        if(estado==EstadoCuenta.ACTIVA){
-            return saldo;
-        }
-        return 0;
+        return saldo;
     }
 
     /**
-     * Cambia el estado de la cuenta.
+     * Cambia el estado de la cuenta. Una cuenta cerrada no puede volver a abrirse y
+     * solo se puede cerrar una cuenta sin saldo.
      *
      * @param nuevo estado que tendrá la cuenta
+     * @throws IllegalArgumentException si el estado es nulo
+     * @throws IllegalStateException si la cuenta está cerrada y el estado nuevo es otro,
+     *         o si se intenta cerrar con saldo distinto de cero
      */
     public void cambiarEstado(EstadoCuenta nuevo) {
+        if (nuevo == null) {
+            throw new IllegalArgumentException("El estado no puede ser nulo");
+        }
+        if (estado == EstadoCuenta.CERRADA && nuevo != EstadoCuenta.CERRADA) {
+            throw new IllegalStateException("Una cuenta cerrada no puede reactivarse");
+        }
+        if (nuevo == EstadoCuenta.CERRADA && estado != EstadoCuenta.CERRADA && saldo != 0) {
+            throw new IllegalStateException("No se puede cerrar una cuenta con saldo distinto de cero");
+        }
         estado = nuevo;
     }
 

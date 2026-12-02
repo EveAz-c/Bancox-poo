@@ -24,6 +24,12 @@ public class CuentaInversion extends Cuenta {
      */
     public CuentaInversion(String numeroCuenta, Cliente titular, double saldoInicial, int plazoDias, double tasaAnual) {
         super(numeroCuenta, titular, saldoInicial);
+        if (plazoDias <= 0) {
+            throw new IllegalArgumentException("El plazo debe ser mayor a cero");
+        }
+        if (tasaAnual < 0) {
+            throw new IllegalArgumentException("La tasa anual no puede ser negativa");
+        }
         this.plazoDias = plazoDias;
         this.tasaAnual = tasaAnual;
         this.fechaVencimiento = fechaApertura.plusDays(plazoDias);

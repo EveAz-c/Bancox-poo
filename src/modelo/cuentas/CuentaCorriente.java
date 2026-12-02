@@ -21,6 +21,9 @@ public class CuentaCorriente extends Cuenta {
      */
     public CuentaCorriente(String numeroCuenta, Cliente titular, double saldoInicial, double limiteSobregiro) {
         super(numeroCuenta, titular, saldoInicial);
+        if (limiteSobregiro < 0) {
+            throw new IllegalArgumentException("El límite de sobregiro no puede ser negativo");
+        }
         this.limiteSobregiro = limiteSobregiro;
     }
 
