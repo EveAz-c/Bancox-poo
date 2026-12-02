@@ -2,15 +2,16 @@ package modelo.banco;
 
 import java.util.ArrayList;
 import java.util.List;
+import excepciones.ReglaNegocioException;
 import modelo.personas.Empleado;
 
 /** Sucursal del banco que agrupa a sus empleados. */
 public class Sucursal {
-    private String clave;
-    private String nombre;
-    private String direccion;
+    protected String clave;
+    protected String nombre;
+    protected String direccion;
     // AGREGACIÓN: los empleados existen aunque se quiten de la sucursal.
-    private List<Empleado> empleados = new ArrayList<>();
+    protected List<Empleado> empleados = new ArrayList<>();
 
     /**
      * Crea una sucursal sin empleados.
@@ -42,16 +43,36 @@ public class Sucursal {
      * Asigna un empleado a la sucursal.
      *
      * @param empleado empleado por asignar
-     * @throws IllegalArgumentException si es nulo o ya está asignado
+     * @throws IllegalArgumentException si es nulo
+     * @throws ReglaNegocioException si ya está asignado
      */
     public void asignarEmpleado(Empleado empleado) {
         if (empleado == null) {
             throw new IllegalArgumentException("El empleado no puede ser nulo");
         }
         if (empleados.contains(empleado)) {
-            throw new IllegalArgumentException("El empleado ya está asignado a la sucursal");
+            throw new ReglaNegocioException("El empleado ya está asignado a la sucursal");
         }
         empleados.add(empleado);
+    }
+
+    /**
+     * Busca un empleado de la sucursal por su número.
+     *
+     * @param numeroEmpleado número del empleado
+     * @return el empleado, o {@code null} si no está asignado
+     * @throws IllegalArgumentException si el número es nulo
+     */
+    public Empleado buscarEmpleado(String numeroEmpleado) {
+        if (numeroEmpleado == null) {
+            throw new IllegalArgumentException("El número de empleado no puede ser nulo");
+        }
+        for (Empleado empleado : empleados) {
+            if (empleado.getNumeroEmpleado().equals(numeroEmpleado)) {
+                return empleado;
+            }
+        }
+        return null;
     }
 
     /**
