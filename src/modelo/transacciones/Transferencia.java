@@ -18,6 +18,9 @@ public class Transferencia extends Transaccion implements Comisionable {
      */
     public Transferencia(double monto, Cuenta cuentaOrigen, Cuenta cuentaDestino, Canal canal) {
         super(monto, cuentaOrigen);
+        if (canal == null) {
+            throw new IllegalArgumentException("El canal no puede ser nulo");
+        }
         this.cuentaDestino = cuentaDestino;
         this.canal = canal;
     }
@@ -30,12 +33,11 @@ public class Transferencia extends Transaccion implements Comisionable {
     public void ejecutar() {
         if (estado != EstadoTransaccion.PENDIENTE) return;
 
-        if (cuentaDestino == null || !cuentaDestino.puedeRecibir(monto)) {
+        if (cuentaDestino == null || esLaMismaCuenta() || !cuentaDestino.puedeRecibir(monto)) {
             estado = EstadoTransaccion.RECHAZADA;
         }  else if (cuentaOrigen.retirar(monto + calcularComision())) {
            if (cuentaDestino.depositar(monto)) {
-               estado = EstadoTransaccion.APLICADA;
-               comprobante = new Comprobante(this);
+               marcarAplicada();
            } else {
                cuentaOrigen.depositar(monto + calcularComision());  // reversión
                estado = EstadoTransaccion.RECHAZADA;
@@ -48,6 +50,18 @@ public class Transferencia extends Transaccion implements Comisionable {
     }
 
     /**
+     * Indica si el origen y el destino son la misma cuenta, por referencia o por número.
+     *
+     * @return {@code true} si no son dos cuentas distintas
+     */
+    private boolean esLaMismaCuenta() {
+        return cuentaOrigen == cuentaDestino
+                || (cuentaOrigen != null
+                    && cuentaOrigen.getNumeroCuenta() != null
+                    && cuentaOrigen.getNumeroCuenta().equals(cuentaDestino.getNumeroCuenta()));
+    }
+
+    /**
      * Calcula la comisión según el canal.
      *
      * @return monto por el porcentaje del canal
@@ -55,6 +69,16 @@ public class Transferencia extends Transaccion implements Comisionable {
     @Override
     public double calcularComision() {
         return monto*canal.getPorcentaje();
+    }
+
+    /**
+     * Lo que se carga a la cuenta de origen: el monto más la comisión.
+     *
+     * @return monto transferido con comisión
+     */
+    @Override
+    public double getMontoTotal() {
+        return monto + calcularComision();
     }
 
     /**

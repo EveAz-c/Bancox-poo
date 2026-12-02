@@ -291,11 +291,6 @@ public class Main {
             System.out.println("Operacion rechazada: " + operacion);
             return;
         }
-        // El modelo aun no registra los movimientos, asi que se guardan aqui.
-        operacion.getCuentaOrigen().getHistorial().registrar(operacion);
-        if (operacion.getCuentaDestino() != null) {
-            operacion.getCuentaDestino().getHistorial().registrar(operacion);
-        }
         // Deposito, Retiro y Transferencia implementan Comisionable.
         Comisionable comisionable = (Comisionable) operacion;
         operacionesAplicadas.add(comisionable);

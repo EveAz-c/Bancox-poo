@@ -27,6 +27,9 @@ public abstract class Transaccion {
      * @param cuentaOrigen cuenta sobre la que se opera
      */
     public Transaccion(double monto, Cuenta cuentaOrigen) {
+        if (cuentaOrigen == null) {
+            throw new IllegalArgumentException("La cuenta de origen no puede ser nula");
+        }
         this.idTransaccion = "ID-" + (++contador);
         this.monto = monto;
         this.cuentaOrigen = cuentaOrigen;
@@ -36,6 +39,30 @@ public abstract class Transaccion {
 
     /** Aplica la operación y actualiza su estado. */
     public abstract void ejecutar();
+
+    /**
+     * Marca la transacción como aplicada, emite su comprobante y la registra en el
+     * historial de la cuenta de origen y, si existe, de la de destino.
+     */
+    protected void marcarAplicada() {
+        estado = EstadoTransaccion.APLICADA;
+        comprobante = new Comprobante(this);
+        if (cuentaOrigen.getHistorial() != null) {
+            cuentaOrigen.getHistorial().registrar(this);
+        }
+        if (cuentaDestino != null && cuentaDestino.getHistorial() != null) {
+            cuentaDestino.getHistorial().registrar(this);
+        }
+    }
+
+    /**
+     * Calcula lo que mueve realmente la operación, con su comisión. Por defecto es el monto.
+     *
+     * @return monto total de la operación
+     */
+    public double getMontoTotal() {
+        return monto;
+    }
 
     /** Cancela la transacción si sigue pendiente. */
     public void cancelar() {

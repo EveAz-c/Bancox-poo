@@ -16,6 +16,9 @@ public class Retiro extends Transaccion implements Comisionable {
      */
     public Retiro(double monto, Cuenta cuentaOrigen, Canal canal) {
         super(monto, cuentaOrigen);
+        if (canal == null) {
+            throw new IllegalArgumentException("El canal no puede ser nulo");
+        }
         this.canal = canal;
     }
 
@@ -26,8 +29,7 @@ public class Retiro extends Transaccion implements Comisionable {
 
         double total = monto+calcularComision();
         if (cuentaOrigen.retirar(total)) {
-            estado = EstadoTransaccion.APLICADA;
-            comprobante = new Comprobante(this);
+            marcarAplicada();
         } else {
             estado = EstadoTransaccion.RECHAZADA;
         }
@@ -42,6 +44,16 @@ public class Retiro extends Transaccion implements Comisionable {
     @Override
     public double calcularComision() {
         return monto*canal.getPorcentaje();
+    }
+
+    /**
+     * Lo que se carga a la cuenta: el monto más la comisión.
+     *
+     * @return monto retirado con comisión
+     */
+    @Override
+    public double getMontoTotal() {
+        return monto + calcularComision();
     }
 
     /**

@@ -9,6 +9,7 @@ public class Comprobante {
     private Transaccion transaccion;
     private static int totalEmitidos = 0;
     private double montoTotal = 0;
+    private double comision = 0;
 
     /**
      * Emite un comprobante con el siguiente folio.
@@ -19,7 +20,10 @@ public class Comprobante {
         this.folio= ++totalEmitidos;
         this.fechaEmision=LocalDateTime.now();
         this.transaccion=transaccion;
-        this.montoTotal=transaccion.getMonto();
+        this.montoTotal=transaccion.getMontoTotal();
+        if (transaccion instanceof Comisionable operacion) {
+            this.comision = operacion.calcularComision();
+        }
     }
 
     /**
@@ -33,7 +37,9 @@ public class Comprobante {
                 + "Tipo: " + transaccion.getClass().getSimpleName() + "\n"
                 + "Estado: " + transaccion.getEstado() + "\n"
                 + "Fecha/hora: " + transaccion.getFechaHora() + "\n"
-                + "Monto: $" + montoTotal + "\n"
+                + "Monto: $" + transaccion.getMonto() + "\n"
+                + "Comision: $" + comision + "\n"
+                + "Total: $" + montoTotal + "\n"
                 + transaccion;
     }
 

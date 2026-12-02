@@ -21,6 +21,9 @@ public class Deposito extends Transaccion implements Comisionable {
      */
     public Deposito(double monto, Cuenta cuentaOrigen, Canal canal) {
         super(monto, cuentaOrigen);
+        if (canal == null) {
+            throw new IllegalArgumentException("El canal no puede ser nulo");
+        }
         this.canal = canal;
     }
 
@@ -31,8 +34,7 @@ public class Deposito extends Transaccion implements Comisionable {
 
         double total = monto-calcularComision();
         if(cuentaOrigen.depositar(total)) {
-            estado = EstadoTransaccion.APLICADA;
-            comprobante = new Comprobante(this);
+            marcarAplicada();
         } else {
             estado = EstadoTransaccion.RECHAZADA;
         }
@@ -47,6 +49,16 @@ public class Deposito extends Transaccion implements Comisionable {
     @Override
     public double calcularComision() {
         return monto*canal.getPorcentaje();
+    }
+
+    /**
+     * Lo que se abona a la cuenta: el monto menos la comisión.
+     *
+     * @return monto neto abonado
+     */
+    @Override
+    public double getMontoTotal() {
+        return monto - calcularComision();
     }
 
     /**
