@@ -4,12 +4,12 @@ import java.time.LocalDateTime;
 
 /** Comprobante de una transacción, con folio consecutivo. */
 public class Comprobante {
-    private int folio;
-    private LocalDateTime fechaEmision;
-    private Transaccion transaccion;
+    protected int folio;
+    protected LocalDateTime fechaEmision;
+    protected Transaccion transaccion;
     private static int totalEmitidos = 0;
-    private double montoTotal = 0;
-    private double comision = 0;
+    protected double montoTotal = 0;
+    protected double comision = 0;
 
     /**
      * Emite un comprobante con el siguiente folio.
@@ -21,9 +21,7 @@ public class Comprobante {
         this.fechaEmision=LocalDateTime.now();
         this.transaccion=transaccion;
         this.montoTotal=transaccion.getMontoTotal();
-        if (transaccion instanceof Comisionable operacion) {
-            this.comision = operacion.calcularComision();
-        }
+        this.comision = transaccion.calcularComision();
     }
 
     /**
@@ -41,15 +39,6 @@ public class Comprobante {
                 + "Comision: $" + comision + "\n"
                 + "Total: $" + montoTotal + "\n"
                 + transaccion;
-    }
-
-    /**
-     * Obtiene el folio.
-     *
-     * @return número de folio
-     */
-    public int getFolio() {
-        return folio;
     }
 
 }

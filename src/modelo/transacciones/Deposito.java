@@ -5,12 +5,8 @@ import modelo.cuentas.Cuenta;
 import java.time.LocalDateTime;
 
 /** Abono a una cuenta. La comisión se descuenta del monto depositado. */
-public class Deposito extends Transaccion implements Comisionable {
-    private Canal canal;
-
-    /** Crea un depósito sin datos. */
-    public Deposito() {
-    }
+public class Deposito extends Transaccion {
+    protected Canal canal;
 
     /**
      * Crea un depósito pendiente.

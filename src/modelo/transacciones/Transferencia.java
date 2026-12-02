@@ -5,8 +5,8 @@ import modelo.cuentas.Cuenta;
 import java.time.LocalDateTime;
 
 /** Envío de dinero de una cuenta a otra. La comisión la paga la cuenta de origen. */
-public class Transferencia extends Transaccion implements Comisionable {
-    private Canal canal;
+public class Transferencia extends Transaccion {
+    protected Canal canal;
 
     /**
      * Crea una transferencia pendiente.
@@ -35,18 +35,17 @@ public class Transferencia extends Transaccion implements Comisionable {
 
         if (cuentaDestino == null || esLaMismaCuenta() || !cuentaDestino.puedeRecibir(monto)) {
             estado = EstadoTransaccion.RECHAZADA;
-        }  else if (cuentaOrigen.retirar(monto + calcularComision())) {
-           if (cuentaDestino.depositar(monto)) {
-               marcarAplicada();
-           } else {
-               cuentaOrigen.depositar(monto + calcularComision());  // reversión
-               estado = EstadoTransaccion.RECHAZADA;
-           }
-       } else {
-           estado = EstadoTransaccion.RECHAZADA;
-       }
-        fechaHora= LocalDateTime.now();
-
+        } else if (cuentaOrigen.retirar(monto + calcularComision())) {
+            if (cuentaDestino.depositar(monto)) {
+                marcarAplicada();
+            } else {
+                cuentaOrigen.depositar(monto + calcularComision());  // reversión
+                estado = EstadoTransaccion.RECHAZADA;
+            }
+        } else {
+            estado = EstadoTransaccion.RECHAZADA;
+        }
+        fechaHora = LocalDateTime.now();
     }
 
     /**

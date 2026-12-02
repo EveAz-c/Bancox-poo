@@ -1,11 +1,11 @@
 package modelo.transacciones;
 
 import java.time.LocalDateTime;
-import modelo.banco.Sucursal;
 import modelo.cuentas.Cuenta;
 
+// INTERFAZ: toda transacción cobra una comisión; cada tipo implementa calcularComision().
 /** Operación de dinero sobre una cuenta. Nace pendiente y cada tipo define cómo se ejecuta. */
-public abstract class Transaccion {
+public abstract class Transaccion implements Comisionable {
     protected String idTransaccion;
     protected double monto;
     protected LocalDateTime fechaHora;
@@ -13,12 +13,8 @@ public abstract class Transaccion {
     private static int contador = 0;
     protected Cuenta cuentaOrigen;
     protected Cuenta cuentaDestino;
-    protected Sucursal realizadaEn;
+    // COMPOSICIÓN: la transacción crea su comprobante al aplicarse y lo posee.
     protected Comprobante comprobante;
-
-    /** Crea una transacción sin datos. */
-    public Transaccion() {
-    }
 
     /**
      * Crea una transacción pendiente con identificador consecutivo.
@@ -47,10 +43,8 @@ public abstract class Transaccion {
     protected void marcarAplicada() {
         estado = EstadoTransaccion.APLICADA;
         comprobante = new Comprobante(this);
-        if (cuentaOrigen.getHistorial() != null) {
-            cuentaOrigen.getHistorial().registrar(this);
-        }
-        if (cuentaDestino != null && cuentaDestino.getHistorial() != null) {
+        cuentaOrigen.getHistorial().registrar(this);
+        if (cuentaDestino != null) {
             cuentaDestino.getHistorial().registrar(this);
         }
     }
@@ -62,13 +56,6 @@ public abstract class Transaccion {
      */
     public double getMontoTotal() {
         return monto;
-    }
-
-    /** Cancela la transacción si sigue pendiente. */
-    public void cancelar() {
-        if (estado==EstadoTransaccion.PENDIENTE) {
-            estado=EstadoTransaccion.CANCELADA;
-        }
     }
 
     /**

@@ -4,8 +4,8 @@ import java.time.LocalDateTime;
 import modelo.cuentas.Cuenta;
 
 /** Cargo a una cuenta. La comisión se cobra además del monto retirado. */
-public class Retiro extends Transaccion implements Comisionable {
-    private Canal canal;
+public class Retiro extends Transaccion {
+    protected Canal canal;
 
     /**
      * Crea un retiro pendiente.
