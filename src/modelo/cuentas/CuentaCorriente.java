@@ -4,12 +4,8 @@ import modelo.personas.Cliente;
 
 /** Cuenta corriente: permite sobregiro, no genera interés y cobra comisión de manejo. */
 public class CuentaCorriente extends Cuenta {
-    private double limiteSobregiro;
+    protected double limiteSobregiro;
     private static final double COMISION_MANEJO = 100;
-
-    /** Crea una cuenta corriente sin datos. */
-    public CuentaCorriente() {
-    }
 
     /**
      * Crea una cuenta corriente.
