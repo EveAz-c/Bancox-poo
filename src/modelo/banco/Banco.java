@@ -2,7 +2,6 @@ package modelo.banco;
 
 import java.util.ArrayList;
 import java.util.List;
-import excepciones.ReglaNegocioException;
 import modelo.cuentas.Cuenta;
 import modelo.cuentas.EstadoCuenta;
 import modelo.personas.Cliente;
@@ -10,11 +9,11 @@ import modelo.transacciones.Transaccion;
 
 /** Raíz del sistema: crea las sucursales, registra a los clientes y permite consultarlos. */
 public class Banco {
-    protected String nombre;
-    protected String rfc;
+    private String nombre;
+    private String rfc;
     // COMPOSICIÓN: el banco crea y posee sus sucursales.
-    protected List<Sucursal> sucursales = new ArrayList<>();
-    protected List<Cliente> clientes = new ArrayList<>();
+    private List<Sucursal> sucursales = new ArrayList<>();
+    private List<Cliente> clientes = new ArrayList<>();
 
     /**
      * Crea un banco sin sucursales ni clientes.
@@ -34,8 +33,7 @@ public class Banco {
      * @param nombre nombre de la sucursal
      * @param direccion dirección de la sucursal
      * @return la sucursal creada
-     * @throws IllegalArgumentException si algún dato es nulo
-     * @throws ReglaNegocioException si la clave ya existe
+     * @throws IllegalArgumentException si algún dato es nulo o la clave ya existe
      */
     public Sucursal crearSucursal(String clave, String nombre, String direccion) {
         if (clave == null || nombre == null || direccion == null) {
@@ -43,7 +41,7 @@ public class Banco {
             throw new IllegalArgumentException("Los parámetros no pueden ser nulos");
         }
         if (sucursales.stream().anyMatch(s -> s.getClave().equals(clave))) {
-            throw new ReglaNegocioException("Ya existe una sucursal con la misma clave");
+            throw new IllegalArgumentException("Ya existe una sucursal con la misma clave");
         }
         Sucursal sucursal = new Sucursal(clave, nombre, direccion);
         sucursales.add(sucursal);
@@ -54,8 +52,7 @@ public class Banco {
      * Registra a un cliente nuevo.
      *
      * @param cliente cliente por registrar
-     * @throws IllegalArgumentException si es nulo o no tiene CURP
-     * @throws ReglaNegocioException si es menor de edad o su CURP ya está registrada
+     * @throws IllegalArgumentException si es nulo, no tiene CURP, es menor de edad o su CURP ya está registrada
      */
     public void registrarCliente(Cliente cliente) {
         if (cliente == null) {
@@ -65,10 +62,10 @@ public class Banco {
             throw new IllegalArgumentException("El cliente debe tener CURP");
         }
         if (!cliente.esMayorDeEdad()) {
-            throw new ReglaNegocioException("El cliente debe ser mayor de 18 años");
+            throw new IllegalArgumentException("El cliente debe ser mayor de 18 años");
         }
         if (buscarCliente(cliente.getCurp()) != null) {
-            throw new ReglaNegocioException("Ya existe un cliente con la misma CURP");
+            throw new IllegalArgumentException("Ya existe un cliente con la misma CURP");
         }
         clientes.add(cliente);
     }
@@ -98,7 +95,7 @@ public class Banco {
      * @param curp CURP del cliente
      * @return {@code true} si se dio de baja; {@code false} si no existe
      * @throws IllegalArgumentException si la CURP es nula
-     * @throws ReglaNegocioException si el cliente tiene cuentas con saldo
+     * @throws IllegalStateException si el cliente tiene cuentas pendientes
      */
     public boolean eliminarCliente(String curp) {
         Cliente cliente = buscarCliente(curp);
@@ -108,39 +105,22 @@ public class Banco {
         boolean sinCuentasPendientes = cliente.getCuentas().stream()
                 .allMatch(c -> c.getEstado() == EstadoCuenta.CERRADA || c.consultarSaldo() == 0);
         if (!sinCuentasPendientes) {
-            throw new ReglaNegocioException("No se puede dar de baja: el cliente tiene cuentas con saldo");
+            throw new IllegalStateException("No se puede dar de baja: el cliente tiene cuentas activas o con saldo");
         }
         return clientes.remove(cliente);
     }
 
-    /**
-     * Lista todos los clientes registrados.
-     *
-     * @return copia de la lista de clientes
-     */
-    public List<Cliente> listarClientes() {
-        return new ArrayList<>(clientes);
-    }
-
     // SOBRECARGA: buscarCuenta recibe un número de cuenta o un cliente.
     /**
-     * Busca una cuenta por su número entre las cuentas de todos los clientes.
+     * Busca una cuenta por su número. Pendiente de implementar.
      *
      * @param numeroCuenta número de la cuenta
-     * @return la cuenta encontrada, o {@code null} si no existe
+     * @return por ahora siempre {@code null}
      * @throws IllegalArgumentException si el número es nulo
      */
     public Cuenta buscarCuenta(String numeroCuenta) {
         if (numeroCuenta == null) {
             throw new IllegalArgumentException("El número de cuenta no puede ser nulo");
-        }
-        String buscado = numeroCuenta.trim().toUpperCase();
-        for (Cliente cliente : clientes) {
-            for (Cuenta cuenta : cliente.getCuentas()) {
-                if (buscado.equals(cuenta.getNumeroCuenta())) {
-                    return cuenta;
-                }
-            }
         }
         return null;
     }
@@ -160,45 +140,16 @@ public class Banco {
     }
 
     /**
-     * Elimina una cuenta cerrada. Al quitarla del titular se pierde también su historial,
-     * porque la cuenta lo crea y lo posee (composición).
-     *
-     * @param numeroCuenta número de la cuenta
-     * @return {@code true} si se eliminó; {@code false} si no existe
-     * @throws IllegalArgumentException si el número es nulo
-     * @throws ReglaNegocioException si la cuenta no está cerrada
-     */
-    public boolean eliminarCuenta(String numeroCuenta) {
-        Cuenta cuenta = buscarCuenta(numeroCuenta);
-        if (cuenta == null) {
-            return false;
-        }
-        if (cuenta.getEstado() != EstadoCuenta.CERRADA) {
-            throw new ReglaNegocioException("Solo se puede eliminar una cuenta cerrada");
-        }
-        return cuenta.getTitular().removerCuenta(cuenta);
-    }
-
-    /**
-     * Obtiene los movimientos de todas las cuentas de un cliente, sin repetir las
-     * transferencias entre dos cuentas suyas.
+     * Obtiene los movimientos de un cliente. Pendiente de implementar.
      *
      * @param cliente cliente por consultar
-     * @return movimientos del cliente
+     * @return por ahora siempre una lista vacía
      * @throws IllegalArgumentException si el cliente es nulo
      */
     public List<Transaccion> historialPorCliente(Cliente cliente) {
         if (cliente == null) {
             throw new IllegalArgumentException("El cliente no puede ser nulo");
         }
-        List<Transaccion> movimientos = new ArrayList<>();
-        for (Cuenta cuenta : cliente.getCuentas()) {
-            for (Transaccion movimiento : cuenta.getHistorial().obtenerMovimientos()) {
-                if (!movimientos.contains(movimiento)) {
-                    movimientos.add(movimiento);
-                }
-            }
-        }
-        return movimientos;
+        return new ArrayList<>();
     }
 }

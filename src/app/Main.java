@@ -2,10 +2,10 @@ package app;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
-import excepciones.ReglaNegocioException;
 import modelo.banco.Banco;
 import modelo.banco.Sucursal;
 import modelo.cuentas.Cuenta;
@@ -18,13 +18,13 @@ import modelo.personas.Cajero;
 import modelo.personas.Cliente;
 import modelo.personas.EjecutivoBancario;
 import modelo.personas.Empleado;
-import modelo.personas.Persona;
 import modelo.transacciones.Canal;
+import modelo.transacciones.Comisionable;
 import modelo.transacciones.Deposito;
+import modelo.transacciones.EstadoTransaccion;
 import modelo.transacciones.Retiro;
 import modelo.transacciones.Transaccion;
 import modelo.transacciones.Transferencia;
-import servicio.ServicioOperaciones;
 
 /**
  * Punto de entrada de Bancox. Menu de consola que se repite hasta elegir salir.
@@ -36,7 +36,7 @@ public class Main {
 
     private static Banco banco;
     private static Sucursal sucursal;
-    private static final ServicioOperaciones OPERACIONES = new ServicioOperaciones();
+    private static List<Comisionable> operacionesAplicadas = new ArrayList<>();
 
     private static int consecutivoCuenta = 0;
     private static int consecutivoEmpleado = 0;
@@ -56,7 +56,7 @@ public class Main {
             try {
                 opcion = leerEntero("Opcion");
                 ejecutarOpcion(opcion);
-            } catch (IllegalArgumentException | ReglaNegocioException | DateTimeParseException e) {
+            } catch (IllegalArgumentException | IllegalStateException | DateTimeParseException e) {
                 System.out.println("Rechazado: " + e.getMessage());
             }
         }
@@ -83,7 +83,6 @@ public class Main {
         System.out.println("14. Ejecutar escenario de demostracion");
         System.out.println("15. Consultar historial de una cuenta (todo, por dia o por rango)");
         System.out.println("16. Cobrar comision de manejo (cuenta corriente)");
-        System.out.println("17. Listar clientes");
         System.out.println(" 0. Salir");
     }
 
@@ -120,7 +119,6 @@ public class Main {
             case 14 -> ejecutarDemostracion();
             case 15 -> consultarHistorialCuenta();
             case 16 -> cobrarComisionManejo();
-            case 17 -> listarClientes();
             case 0 -> { }
             default -> System.out.println("Esa opcion no esta en el menu.");
         }
@@ -159,20 +157,7 @@ public class Main {
                 return;
             }
         }
-        System.out.println("Datos actualizados: telefono " + cliente.getTelefono()
-                + ", correo " + cliente.getCorreo() + ", direccion " + cliente.getDireccion());
-    }
-
-    /** Lista todos los clientes registrados con su rol. */
-    private static void listarClientes() {
-        List<Cliente> clientes = banco.listarClientes();
-        if (clientes.isEmpty()) {
-            System.out.println("No hay clientes registrados.");
-            return;
-        }
-        for (Persona persona : clientes) {
-            System.out.println(" - " + persona.obtenerRol() + ": " + persona);
-        }
+        System.out.println("Datos actualizados.");
     }
 
     /** Pide confirmacion y da de baja a un cliente. */
@@ -191,10 +176,7 @@ public class Main {
 
     // ---------- Cuentas ----------
 
-    /**
-     * Abre una cuenta del tipo elegido y la vincula con su titular, si un empleado de la
-     * sucursal autoriza la apertura.
-     */
+    /** Abre una cuenta del tipo elegido y la vincula con su titular. */
     private static void abrirCuenta() {
         Cliente titular = pedirCliente();
         if (titular == null) {
@@ -207,18 +189,6 @@ public class Main {
             return;
         }
         double saldoInicial = leerDecimal("Saldo inicial");
-        String numeroAutoriza = leerTexto("Numero del ejecutivo que autoriza").toUpperCase();
-        Empleado autoriza = sucursal.buscarEmpleado(numeroAutoriza);
-        if (autoriza == null) {
-            System.out.println("No existe un empleado con ese numero en la sucursal.");
-            return;
-        }
-        // POLIMORFISMO: un cajero nunca autoriza; un ejecutivo revisa al cliente y su limite.
-        if (!autoriza.autorizarApertura(titular, saldoInicial)) {
-            System.out.println("Apertura no autorizada por " + autoriza.getNombreCompleto()
-                    + " (" + autoriza.obtenerRol() + ").");
-            return;
-        }
         String numero = siguienteNumeroCuenta();
 
         Cuenta cuenta;
@@ -236,10 +206,9 @@ public class Main {
         titular.agregarCuenta(cuenta);
         System.out.println("Cuenta creada: " + numero);
         System.out.println(cuenta);
-        System.out.println("Cuentas abiertas en el banco: " + Cuenta.getTotalCuentas());
     }
 
-    /** Muestra una cuenta y permite cambiar su estado o eliminarla si esta cerrada. */
+    /** Muestra una cuenta y permite cambiar su estado. */
     private static void consultarCuenta() {
         Cuenta cuenta = pedirCuenta("Cuenta");
         if (cuenta == null) {
@@ -249,16 +218,11 @@ public class Main {
         System.out.println("Numero: " + cuenta.getNumeroCuenta());
         System.out.println("Titular: " + cuenta.getTitular().getNombreCompleto());
         System.out.println("Saldo: $" + cuenta.consultarSaldo());
-        System.out.println("Cambiar estado: 1. ACTIVA  2. BLOQUEADA  3. CERRADA  4. Eliminar (solo cerrada)  0. Ninguno");
+        System.out.println("Cambiar estado: 1. ACTIVA  2. BLOQUEADA  3. CERRADA  0. Ninguno");
         switch (leerEntero("Opcion")) {
             case 1 -> cuenta.cambiarEstado(EstadoCuenta.ACTIVA);
             case 2 -> cuenta.cambiarEstado(EstadoCuenta.BLOQUEADA);
             case 3 -> cuenta.cambiarEstado(EstadoCuenta.CERRADA);
-            case 4 -> {
-                banco.eliminarCuenta(cuenta.getNumeroCuenta());
-                System.out.println("Cuenta eliminada junto con su historial.");
-                return;
-            }
             default -> {
                 return;
             }
@@ -316,18 +280,22 @@ public class Main {
     }
 
     /**
-     * Aplica un deposito, retiro o transferencia con el servicio de operaciones y
-     * muestra el resultado.
+     * Ejecuta un deposito, retiro o transferencia y muestra el resultado. Si se aplica,
+     * la registra en el historial y en la lista de comisiones.
      *
-     * @param operacion transaccion por aplicar; toda Transaccion es Comisionable
+     * @param operacion transaccion que ademas implementa Comisionable
      */
     private static void aplicar(Transaccion operacion) {
-        if (!OPERACIONES.aplicar(operacion)) {
+        operacion.ejecutar();
+        if (operacion.getEstado() != EstadoTransaccion.APLICADA) {
             System.out.println("Operacion rechazada: " + operacion);
             return;
         }
+        // Deposito, Retiro y Transferencia implementan Comisionable.
+        Comisionable comisionable = (Comisionable) operacion;
+        operacionesAplicadas.add(comisionable);
         System.out.println(operacion.getComprobante().generarTexto());
-        System.out.println("Comision: $" + operacion.calcularComision());
+        System.out.println("Comision: $" + comisionable.calcularComision());
     }
 
     // ---------- Empleados ----------
@@ -376,8 +344,7 @@ public class Main {
         System.out.println("Plantilla de la sucursal " + sucursal.getClave() + ":");
         for (Empleado empleado : sucursal.listarEmpleados()) {
             System.out.println(" - " + empleado.getNumeroEmpleado() + "  "
-                    + empleado.getNombreCompleto() + "  (" + empleado.obtenerRol() + ")"
-                    + "  ingreso: " + empleado.getFechaIngreso());
+                    + empleado.getNombreCompleto() + "  (" + empleado.obtenerRol() + ")");
         }
     }
 
@@ -406,11 +373,15 @@ public class Main {
      * @param cliente cliente por consultar
      */
     private static void mostrarHistorial(Cliente cliente) {
-        if (banco.buscarCuenta(cliente).isEmpty()) {
+        List<Cuenta> cuentas = banco.buscarCuenta(cliente);
+        if (cuentas.isEmpty()) {
             System.out.println("El cliente no tiene cuentas.");
             return;
         }
-        mostrarMovimientos(banco.historialPorCliente(cliente));
+        for (Cuenta cuenta : cuentas) {
+            System.out.println("Cuenta " + cuenta.getNumeroCuenta() + ":");
+            mostrarMovimientos(cuenta.getHistorial().obtenerMovimientos());
+        }
     }
 
     /** Consulta los movimientos de una cuenta: todos, de un dia o de un rango. */
@@ -447,19 +418,19 @@ public class Main {
             return;
         }
         for (Transaccion movimiento : movimientos) {
-            String cuentas = movimiento.getCuentaOrigen().getNumeroCuenta();
-            if (movimiento.getCuentaDestino() != null) {
-                cuentas += " -> " + movimiento.getCuentaDestino().getNumeroCuenta();
-            }
-            System.out.println(" - " + movimiento.getFechaHora().toLocalDate() + "  " + cuentas + "  "
+            System.out.println(" - " + movimiento.getFechaHora().toLocalDate() + "  "
                     + movimiento + "  monto: $" + movimiento.getMonto());
         }
     }
 
     /** Suma las comisiones de las operaciones aplicadas en la sesion. */
     private static void mostrarTotalComisiones() {
-        System.out.println("Operaciones aplicadas en la sesion: " + OPERACIONES.totalOperaciones());
-        System.out.println("Total de comisiones: $" + OPERACIONES.totalComisiones());
+        double total = 0;
+        for (Comisionable operacion : operacionesAplicadas) {
+            total += operacion.calcularComision();
+        }
+        System.out.println("Operaciones aplicadas en la sesion: " + operacionesAplicadas.size());
+        System.out.println("Total de comisiones: $" + total);
     }
 
     // ---------- Demostracion ----------
@@ -485,9 +456,8 @@ public class Main {
         mostrarPlantilla();
 
         System.out.println("\n--- 3. Abrir una cuenta de cada tipo ---");
-        System.out.println("Apertura autorizada por el cajero para Ana: " + cajero.autorizarApertura(ana, 15000));
-        System.out.println("Apertura autorizada por el ejecutivo para Ana: " + ejecutivo.autorizarApertura(ana, 15000));
-        System.out.println("Apertura autorizada por el ejecutivo para Luis: " + ejecutivo.autorizarApertura(luis, 20000));
+        System.out.println("Apertura autorizada para Ana: " + ejecutivo.autorizarApertura(ana));
+        System.out.println("Apertura autorizada para Luis: " + ejecutivo.autorizarApertura(luis));
         Cuenta ahorro = new CuentaAhorro(siguienteNumeroCuenta(), ana, 10000, 0.04);
         CuentaCorriente corriente = new CuentaCorriente(siguienteNumeroCuenta(), ana, 5000, 2000);
         Cuenta inversion = new CuentaInversion(siguienteNumeroCuenta(), luis, 20000, 90, 0.08);
@@ -570,18 +540,26 @@ public class Main {
     }
 
     /**
-     * Pide un numero de cuenta y la busca en el banco.
+     * Busca la cuenta entre las del titular, porque Banco.buscarCuenta(String)
+     * todavia no esta implementado.
      *
      * @param etiqueta texto que indica que cuenta se pide
      * @return la cuenta, o {@code null} si no se encuentra
      */
     private static Cuenta pedirCuenta(String etiqueta) {
-        String numero = leerTexto(etiqueta + " (numero, ejemplo BX-1)").toUpperCase();
-        Cuenta cuenta = banco.buscarCuenta(numero);
-        if (cuenta == null) {
-            System.out.println("No existe la cuenta " + numero + ".");
+        System.out.println(etiqueta + ":");
+        Cliente titular = pedirCliente();
+        if (titular == null) {
+            return null;
         }
-        return cuenta;
+        String numero = leerTexto("Numero de cuenta").toUpperCase();
+        for (Cuenta cuenta : banco.buscarCuenta(titular)) {
+            if (cuenta.getNumeroCuenta().equals(numero)) {
+                return cuenta;
+            }
+        }
+        System.out.println("El cliente no tiene la cuenta " + numero + ".");
+        return null;
     }
 
     /**
