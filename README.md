@@ -42,4 +42,49 @@ El código está en la carpeta src:
 
 ## Evidencias de funcionamiento
 
-[Inserte placeholder de imagen]
+Pantalla principal
+![](docs/evidencias/capturas/menu-principal.png)
+
+Llenado de datos de un cliente
+![](docs/evidencias/capturas/cliente-ana.png)
+
+![](docs/evidencias/capturas/cliente-luis.png)
+![](docs/evidencias/capturas/cliente-juan.png)
+
+Dar de baja un cliente
+![](docs/evidencias/capturas/baja-cliente.png)
+
+Dar de baja fallido por cuentas activas
+![](docs/evidencias/capturas/baja-rechazada.png)
+
+Estado de cuenta
+![](docs/evidencias/capturas/estado-cuenta.png)
+
+Deposito en cuenta
+![](docs/evidencias/capturas/deposito.png)
+
+Deposito en cuenta por cajero propio
+![](docs/evidencias/capturas/deposito-canal-propio.png)
+
+Deposito rechazado
+![](docs/evidencias/capturas/deposito-rechazado.png)
+
+Retiro rechazado
+![](docs/evidencias/capturas/retiro-rechazado.png)
+
+Transferencia entre cuentas
+![](docs/evidencias/capturas/transferencia.png)
+
+Comision de manejo rechazada (la cuenta no es corriente)
+![](docs/evidencias/capturas/comision-rechazada.png)
+
+Intereses de cuentas de un cliente
+![](docs/evidencias/capturas/intereses.png)
+
+Historial de una cuenta
+![](docs/evidencias/capturas/historial-cuenta.png)
+
+Historial completo de un cliente
+![](docs/evidencias/capturas/historial-cliente.png)
+
+Los casos de prueba con sus capturas estan en [docs/CasosPrueba.md](docs/CasosPrueba.md).
