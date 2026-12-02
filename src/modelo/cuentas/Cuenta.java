@@ -1,6 +1,7 @@
 package modelo.cuentas;
 
 import java.time.LocalDate;
+import excepciones.ReglaNegocioException;
 import modelo.personas.Cliente;
 
 /**
@@ -14,11 +15,8 @@ public abstract class Cuenta {
     protected EstadoCuenta estado;
     private static int totalCuentas = 0;
     protected Cliente titular;
+    // COMPOSICIÓN: la cuenta crea y posee su historial; si la cuenta se elimina, el historial también.
     protected HistorialMovimientos historial;
-
-    /** Crea una cuenta sin datos. */
-    public Cuenta() {
-    }
 
     /**
      * Crea una cuenta activa, con fecha de apertura de hoy y un historial vacío.
@@ -43,7 +41,7 @@ public abstract class Cuenta {
         this.saldo = saldoInicial;
         this.estado = EstadoCuenta.ACTIVA;
         this.fechaApertura = LocalDate.now();
-        this.historial = new HistorialMovimientos(numeroCuenta);
+        this.historial = new HistorialMovimientos();
         totalCuentas++;
     }
 
@@ -72,8 +70,8 @@ public abstract class Cuenta {
      * @return {@code true} si la cuenta está activa y el monto es mayor a cero
      */
     public boolean depositar(double monto) {
-        if (estado==EstadoCuenta.ACTIVA && monto>0){
-            saldo+=monto;
+        if (estado == EstadoCuenta.ACTIVA && monto > 0) {
+            saldo += monto;
             return true;
         }
         return false;
@@ -87,13 +85,13 @@ public abstract class Cuenta {
      * @return {@code true} si se realizó el retiro
      */
     public boolean retirar(double monto) {
-        if (estado != EstadoCuenta.ACTIVA || monto <= 0){
+        if (estado != EstadoCuenta.ACTIVA || monto <= 0) {
             return false;
         }
-        if(!puedeRetirar(monto)){
+        if (!puedeRetirar(monto)) {
             return false;
         }
-        saldo-=monto;
+        saldo -= monto;
         return true;
     }
 
@@ -113,7 +111,7 @@ public abstract class Cuenta {
      *
      * @param nuevo estado que tendrá la cuenta
      * @throws IllegalArgumentException si el estado es nulo
-     * @throws IllegalStateException si la cuenta está cerrada y el estado nuevo es otro,
+     * @throws ReglaNegocioException si la cuenta está cerrada y el estado nuevo es otro,
      *         o si se intenta cerrar con saldo distinto de cero
      */
     public void cambiarEstado(EstadoCuenta nuevo) {
@@ -121,10 +119,10 @@ public abstract class Cuenta {
             throw new IllegalArgumentException("El estado no puede ser nulo");
         }
         if (estado == EstadoCuenta.CERRADA && nuevo != EstadoCuenta.CERRADA) {
-            throw new IllegalStateException("Una cuenta cerrada no puede reactivarse");
+            throw new ReglaNegocioException("Una cuenta cerrada no puede reactivarse");
         }
         if (nuevo == EstadoCuenta.CERRADA && estado != EstadoCuenta.CERRADA && saldo != 0) {
-            throw new IllegalStateException("No se puede cerrar una cuenta con saldo distinto de cero");
+            throw new ReglaNegocioException("No se puede cerrar una cuenta con saldo distinto de cero");
         }
         estado = nuevo;
     }

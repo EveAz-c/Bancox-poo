@@ -7,16 +7,10 @@ import modelo.transacciones.Transaccion;
 
 /** Movimientos de una cuenta, con consultas completas o por fecha. */
 public class HistorialMovimientos {
-    private String numeroCuenta;
-    private List<Transaccion> movimientos = new ArrayList<>();
+    protected List<Transaccion> movimientos = new ArrayList<>();
 
-    /**
-     * Crea un historial vacío.
-     *
-     * @param numeroCuenta número de la cuenta a la que pertenece
-     */
-    public HistorialMovimientos(String numeroCuenta) {
-        this.numeroCuenta = numeroCuenta;
+    /** Crea un historial vacío. */
+    public HistorialMovimientos() {
     }
 
     /**

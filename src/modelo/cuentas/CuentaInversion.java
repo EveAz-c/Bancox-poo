@@ -5,13 +5,9 @@ import modelo.personas.Cliente;
 
 /** Cuenta de inversión a plazo: no permite retiros antes de su vencimiento. */
 public class CuentaInversion extends Cuenta {
-    private int plazoDias;
-    private double tasaAnual;
-    private LocalDate fechaVencimiento;
-
-    /** Crea una cuenta de inversión sin datos. */
-    public CuentaInversion() {
-    }
+    protected int plazoDias;
+    protected double tasaAnual;
+    protected LocalDate fechaVencimiento;
 
     /**
      * Crea una cuenta de inversión y calcula su fecha de vencimiento.

@@ -5,14 +5,10 @@ import modelo.personas.Cliente;
 
 /** Cuenta de ahorro: genera interés, no admite saldo negativo y limita el número de retiros. */
 public class CuentaAhorro extends Cuenta {
-    private double tasaInteres;
-    private int retirosMensuales;
-    private YearMonth mesDeConteo = YearMonth.now();
+    protected double tasaInteres;
+    protected int retirosMensuales;
+    protected YearMonth mesDeConteo = YearMonth.now();
     private static final int LIMITE_RETIROS = 5;
-
-    /** Crea una cuenta de ahorro sin datos. */
-    public CuentaAhorro() {
-    }
 
     /**
      * Crea una cuenta de ahorro.
@@ -80,9 +76,11 @@ public class CuentaAhorro extends Cuenta {
      */
     @Override
     public boolean retirar(double monto) {
-       reiniciarContadorSiCambioElMes();
-       if (!super.retirar(monto)) return false;
-       retirosMensuales++;
-       return true;
+        reiniciarContadorSiCambioElMes();
+        if (!super.retirar(monto)) {
+            return false;
+        }
+        retirosMensuales++;
+        return true;
     }
 }
