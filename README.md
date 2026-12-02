@@ -8,8 +8,8 @@ Permite administrar los clientes, las cuentas, las transacciones y los empleados
 
 | Nombre | Matrícula | Usuario de GitHub |
 |---|---|---|
-| Andy Corro Quezada| S25018136 | (usuario) |
-| Jorge Emiliano Hernandez Martinez | S25018133 | (usuario) |
+| Andy Corro Quezada| S25018136 | AndyCQ6 |
+| Jorge Emiliano Hernandez Martinez | S25018133 | An1he |
 | Evelyn Pérez Uscanga | S24016727 | EveAz-c |
 
 ## Video

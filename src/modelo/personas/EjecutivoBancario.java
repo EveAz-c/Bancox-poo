@@ -15,9 +15,13 @@ public class EjecutivoBancario extends Empleado {
      * @param numeroEmpleado número de empleado
      * @param area área en la que trabaja
      * @param limiteAutorizacion monto máximo que puede autorizar
+     * @throws IllegalArgumentException si el límite de autorización es negativo
      */
     public EjecutivoBancario(String nombre, String apellido, String telefono, String correo, String numeroEmpleado, String area, double limiteAutorizacion) {
         super(nombre, apellido, telefono, correo, numeroEmpleado);
+        if (limiteAutorizacion < 0) {
+            throw new IllegalArgumentException("El límite de autorización no puede ser negativo");
+        }
         this.area = area;
         this.limiteAutorizacion = limiteAutorizacion;
     }

@@ -5,3 +5,17 @@ out/
 .idea/httpRequests/
 .idea/dataSources/
 *.iws
+
+# Compilados
+*.class
+bin/
+
+# VS Code
+.vscode/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Copia suelta del diagrama (el vigente está en docs/diagramas/)
+/diagrama-clases-banco.drawio
