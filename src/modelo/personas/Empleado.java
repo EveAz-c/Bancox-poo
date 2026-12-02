@@ -31,6 +31,19 @@ public abstract class Empleado extends Persona {
         return numeroEmpleado;
     }
 
+    // DEPENDENCIA: usa un Cliente recibido como parámetro, sin guardarlo.
+    /**
+     * Revisa si el empleado puede autorizar que un cliente abra una cuenta. Por defecto un
+     * empleado no tiene esa facultad; las clases hijas que la tienen sobrescriben el método.
+     *
+     * @param cliente cliente que abre la cuenta
+     * @param saldoInicial saldo con el que se abrirá la cuenta
+     * @return siempre {@code false}
+     */
+    public boolean autorizarApertura(Cliente cliente, double saldoInicial) {
+        return false;
+    }
+
     /**
      * Obtiene la fecha de ingreso.
      *

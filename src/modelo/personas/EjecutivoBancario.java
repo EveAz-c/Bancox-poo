@@ -2,8 +2,8 @@ package modelo.personas;
 
 /** Empleado de un área que autoriza la apertura de cuentas. */
 public class EjecutivoBancario extends Empleado {
-    private String area;
-    private double limiteAutorizacion;
+    protected String area;
+    protected double limiteAutorizacion;
 
     /**
      * Crea un ejecutivo bancario.
@@ -22,28 +22,29 @@ public class EjecutivoBancario extends Empleado {
         this.limiteAutorizacion = limiteAutorizacion;
     }
 
-    // DEPENDENCIA: usa un Cliente recibido como parámetro, sin guardarlo.
+    // SOBRESCRITURA: a diferencia de un empleado común, el ejecutivo sí autoriza aperturas, hasta su límite.
     /**
-     * Revisa si un cliente puede abrir una cuenta.
+     * Revisa si un cliente puede abrir una cuenta con el saldo indicado.
      *
      * @param cliente cliente por revisar
-     * @return {@code true} si existe, es mayor de edad y tiene CURP
+     * @param saldoInicial saldo con el que se abrirá la cuenta
+     * @return {@code true} si el cliente existe, es mayor de edad, tiene CURP y el saldo
+     *         inicial no supera el límite de autorización
      */
-    public boolean autorizarApertura(Cliente cliente) {
-        if (cliente != null && cliente.esMayorDeEdad() && cliente.getCurp() != null){
-            return true;
-        }
-        return false;
+    @Override
+    public boolean autorizarApertura(Cliente cliente, double saldoInicial) {
+        return cliente != null && cliente.esMayorDeEdad() && cliente.getCurp() != null
+                && saldoInicial <= limiteAutorizacion;
     }
 
     /**
-     * Indica el rol.
+     * Indica el rol con su área y su límite de autorización.
      *
-     * @return el texto "Ejecutivo bancario"
+     * @return rol, área y límite
      */
     @Override
     public String obtenerRol() {
-        return "Ejecutivo bancario";
+        return "Ejecutivo bancario, area " + area + ", autoriza hasta $" + limiteAutorizacion;
     }
 
 }
