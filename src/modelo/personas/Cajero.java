@@ -2,7 +2,7 @@ package modelo.personas;
 
 /** Empleado de caja que trabaja en un turno. */
 public class Cajero extends Empleado {
-    private String turno;
+    protected String turno;
 
     /**
      * Crea un cajero.
@@ -20,23 +20,22 @@ public class Cajero extends Empleado {
     }
 
     /**
-     * Cambia el turno.
+     * Obtiene el turno.
      *
-     * @param turno nuevo turno
-     * @throws IllegalArgumentException si es nulo o está vacío
+     * @return turno de trabajo
      */
-    public void setTurno(String turno) {
-        this.turno = exigirTexto(turno, "El turno");
+    public String getTurno() {
+        return turno;
     }
 
     /**
-     * Indica el rol.
+     * Indica el rol con su turno.
      *
-     * @return el texto "Cajero"
+     * @return rol y turno
      */
     @Override
     public String obtenerRol() {
-        return "Cajero";
+        return "Cajero, turno " + getTurno();
     }
 
 }

@@ -9,10 +9,6 @@ public abstract class Persona {
     protected String telefono;
     protected String correo;
 
-    /** Crea una persona sin datos. */
-    public Persona() {
-    }
-
     /**
      * Crea una persona con sus datos de contacto.
      *
@@ -35,6 +31,24 @@ public abstract class Persona {
      */
     public String getNombreCompleto() {
         return nombre + " " + apellido;
+    }
+
+    /**
+     * Obtiene el teléfono.
+     *
+     * @return teléfono
+     */
+    public String getTelefono() {
+        return telefono;
+    }
+
+    /**
+     * Obtiene el correo.
+     *
+     * @return correo electrónico
+     */
+    public String getCorreo() {
+        return correo;
     }
 
     /**
